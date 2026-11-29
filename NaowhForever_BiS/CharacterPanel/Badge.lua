@@ -1,4 +1,4 @@
--- Badge.lua: the supporter badge plate: the badge's art, its title and line, and its hover card (CP.BadgePlate).
+-- Badge.lua: the supporter badge plate: the badge's art, its title and line, and its hover card (CP.BadgePlate, CP.OnLevelRow).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -14,6 +14,8 @@ local TITLE_SIZE, LINE_SIZE = 15, 11
 local TEXT_GAP = 8
 local TITLE_LIFT, LINE_DROP = 1, 2
 local TIP_GAP = 4
+local TITLE_NUDGE, BADGE_DROP = 8, 6
+local LEVEL_ROW_LEFT = ns.Shared.Style.FOREVER_TITLE_LEFT + TITLE_NUDGE
 local TEXT_FOREVER = "Naowh Forever"
 local TEXT_TEAM = "Naowh Forever Team"
 local TEXT_TIER = "Naowh Forever "
@@ -97,4 +99,15 @@ function CP.BadgePlate(parent, compact)
     frame:SetScript("OnEnter", Enter)
     frame:SetScript("OnLeave", GameTooltip_Hide)
     return frame
+end
+
+function CP.OnLevelRow(badge, window, level, spot)
+    if not (window and level) then return spot end
+    spot = spot or CreateFrame("Frame", nil, badge:GetParent())
+    spot:ClearAllPoints()
+    spot:SetPoint("TOPLEFT", window, "TOPLEFT", LEVEL_ROW_LEFT, 0)
+    spot:SetPoint("BOTTOMRIGHT", level, "RIGHT")
+    badge:ClearAllPoints()
+    badge:SetPoint("LEFT", spot, "BOTTOMLEFT", 0, -BADGE_DROP)
+    return spot
 end

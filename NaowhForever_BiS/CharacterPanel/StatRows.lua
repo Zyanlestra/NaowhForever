@@ -1,4 +1,4 @@
--- StatRows.lua: the stats view's heading and rows, each with its worth bar, its total and its hover card (CP.StatRows).
+-- StatRows.lua: the stats view's heading (the game's plate on Forever) and rows, each with its worth bar, its total and its hover card (CP.StatRows).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -18,13 +18,16 @@ local TITLE_SIZE, HEAD_SIZE = C.SECTION_SIZE, C.SMALL_SIZE
 local LINE_Y = SECTION_TOP + 16
 local HEAD_GAP = 5
 local ROWS_TOP = LINE_Y + 20
+local PLATE_TOP, PLATE_PAD = 2, 10
+local FOREVER_ROWS_TOP = PLATE_TOP + C.PLATE_H + ROWS_TOP - LINE_Y
 local ROWS_BOTTOM = 4
 local ROW_MAX, ROW_ROOMY, ROW_FLOOR = 30, 24, 12
 local ROW_SIZE, ROW_SIZE_TIGHT = 13, C.TEXT_SIZE
 local VALUE_W, COLUMN_GAP, NAME_GAP = 44, 10, 6
 local BAR_W, BAR_H, BAR_MIN = 50, 4, 2
 local NAME_W = CONTENT_W - VALUE_W - COLUMN_GAP - BAR_W - NAME_GAP
-local BAR_X = NAME_W + NAME_GAP
+local FOREVER_EDGE = 8
+local FOREVER_NAME_W = NAME_W + 2 * (EDGE - FOREVER_EDGE)
 local BAND_PAD = 4
 local TRACK_ALPHA = 0.08
 local BAR_LAYER = 1
@@ -107,15 +110,15 @@ local function Row(parent, i)
     if i % 2 == STRIPED then ns.Solid(row, "BACKGROUND", T.fg, STRIPE):SetAllPoints() end
     row.name = ns.Font(row, ROW_SIZE_TIGHT, nil, T.muted)
     row.name:SetPoint("LEFT", BAND_PAD, 0)
-    row.name:SetWidth(NAME_W)
+    row.name:SetWidth(parent.nameW)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
     row.track = ns.Solid(row, "ARTWORK", T.fg, TRACK_ALPHA)
-    row.track:SetPoint("LEFT", BAND_PAD + BAR_X, -BAR_DROP)
+    row.track:SetPoint("LEFT", BAND_PAD + parent.barX, -BAR_DROP)
     row.track:SetSize(BAR_W, BAR_H)
     row.bar = ns.Solid(row, "ARTWORK", T.accent, 1)
     row.bar:SetDrawLayer("ARTWORK", BAR_LAYER)
-    row.bar:SetPoint("LEFT", BAND_PAD + BAR_X, -BAR_DROP)
+    row.bar:SetPoint("LEFT", BAND_PAD + parent.barX, -BAR_DROP)
     row.bar:SetHeight(BAR_H)
     row.total = ns.Font(row, ROW_SIZE_TIGHT, nil, T.fg)
     row.total:SetPoint("RIGHT", -BAND_PAD, 0)
@@ -126,19 +129,32 @@ local function Row(parent, i)
     return row
 end
 
-local function Heading(view)
-    local weights = Parts.IconButton(view, OpenWeights, ns.Shared.Style.SCALES, nil, TEXT_WEIGHTS)
-    weights.hint = TEXT_WEIGHTS_HINT
+local function Plate(view, weights)
+    local plate = CP.Plate(view)
+    plate:SetPoint("TOP", 0, -PLATE_TOP)
+    weights:SetPoint("RIGHT", plate, "RIGHT", -PLATE_PAD, 0)
+    view.title = plate.title
+    return plate
+end
+
+local function Rule(view, weights)
     weights:SetPoint("RIGHT", view, "TOPRIGHT", -EDGE, -(SECTION_TOP + TITLE_SIZE / 2))
-    view.weights = weights
     view.title = ns.Font(view, TITLE_SIZE, nil, T.accentSoft)
     view.title:SetPoint("TOPLEFT", EDGE, -SECTION_TOP)
     local line = ns.Solid(view, "ARTWORK", T.line, 1)
     line:SetPoint("TOPLEFT", EDGE, -LINE_Y)
     line:SetPoint("TOPRIGHT", -EDGE, -LINE_Y)
     ns.Hairline(line, "h")
+    return line
+end
+
+local function Heading(view)
+    local weights = Parts.IconButton(view, OpenWeights, ns.Shared.Style.SCALES, nil, TEXT_WEIGHTS)
+    weights.hint = TEXT_WEIGHTS_HINT
+    view.weights = weights
+    local line = CP.Forever() and Plate(view, weights) or Rule(view, weights)
     view.head = ns.Font(view, HEAD_SIZE, nil, T.muted)
-    view.head:SetPoint("TOPLEFT", line, "BOTTOMLEFT", BAR_X, -HEAD_GAP)
+    view.head:SetPoint("TOPLEFT", line, "BOTTOMLEFT", view.barX, -HEAD_GAP)
     local you = ns.Font(view, HEAD_SIZE, nil, T.muted)
     you:SetPoint("TOPRIGHT", line, "BOTTOMRIGHT", 0, -HEAD_GAP)
     you:SetText(TEXT_YOU)
@@ -148,23 +164,28 @@ local StatRows = {}
 CP.StatRows = StatRows
 
 function StatRows.Build(view)
+    local forever = CP.Forever()
+    view.edge = forever and FOREVER_EDGE or EDGE
+    view.nameW = forever and FOREVER_NAME_W or NAME_W
+    view.barX = view.nameW + NAME_GAP
     Heading(view)
     view.rows = {}
     for i = 1, ROWS do view.rows[i] = Row(view, i) end
 end
 
 function StatRows.Lay(view, count)
-    local room = view:GetHeight() - ROWS_TOP - ROWS_BOTTOM
+    local top = CP.Forever() and FOREVER_ROWS_TOP or ROWS_TOP
+    local room = view:GetHeight() - top - ROWS_BOTTOM
     local height = math.max(ROW_FLOOR, math.min(ROW_MAX, math.floor(room / math.max(1, count))))
     if height == view.rowH then return end
     view.rowH = height
     local size = height >= ROW_ROOMY and ROW_SIZE or ROW_SIZE_TIGHT
     local font = ns.UIFontPath()
     for i, row in ipairs(view.rows) do
-        local y = -(ROWS_TOP + (i - 1) * height)
+        local y = -(top + (i - 1) * height)
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", view, "TOPLEFT", EDGE - BAND_PAD, y)
-        row:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(EDGE - BAND_PAD), y)
+        row:SetPoint("TOPLEFT", view, "TOPLEFT", view.edge - BAND_PAD, y)
+        row:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(view.edge - BAND_PAD), y)
         row:SetHeight(height)
         if size ~= view.size then
             row.name:SetFont(font, size, "")

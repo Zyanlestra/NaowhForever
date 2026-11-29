@@ -126,6 +126,10 @@ local sheet = CP.Rival({ key = "characterPanel", winKey = "charsheet", dbKey = "
 CP.EllesmereSheet = sheet.Styled
 CP.On = sheet.On
 
+function CP.Forever()
+    return ns.foreverSkin == true
+end
+
 function CP._AskForTest(isNew)
     newcomer = isNew
     AskOnce()

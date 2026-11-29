@@ -1,4 +1,4 @@
--- YourBadge.lua: your supporter badge in the character panel's left pane, over your head slot.
+-- YourBadge.lua: your supporter badge in the character panel's left pane, over your head slot (on Forever on your level's row).
 local ns = _G.NaowhForever
 
 local S = ns.QoLSettings
@@ -11,7 +11,7 @@ local SLOT_GAP = 3
 local PLATE_LIFT = 60
 local BADGES_LIVE = ns.BADGES_LIVE
 
-local mine, installed
+local mine, installed, spot
 
 local function BadgeOn()
     local wanted = S.Get("characterPanelBadge")
@@ -21,6 +21,7 @@ local function BadgeOn()
 end
 
 local function Center()
+    if CP.Forever() then return end
     local slot = CharacterHeadSlot
     local paneTop, slotTop = CharacterFrame.LeftPaneHost:GetTop(), slot and slot:GetTop()
     if not (paneTop and slotTop) then return end
@@ -36,7 +37,9 @@ end
 local function Build()
     local left = CharacterFrame.LeftPaneHost
     mine = CP.BadgePlate(PaperDollFrame or left, true)
-    if CharacterHeadSlot then
+    if CP.Forever() then
+        spot = CP.OnLevelRow(mine, CharacterFrame, CharacterLevelText, spot)
+    elseif CharacterHeadSlot then
         mine:SetPoint("BOTTOM", CharacterHeadSlot, "TOP", 0, SLOT_GAP)
     else
         mine:SetPoint("TOPLEFT", INSET, -INSET)

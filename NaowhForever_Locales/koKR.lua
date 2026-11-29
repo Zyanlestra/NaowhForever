@@ -10725,3 +10725,8 @@ L["Every spot herbs and ore grow, on the world map; click one for a waypoint."] 
 L["Turn on Gathered Herbs and Ore or Every Spawn Point"] = "채집한 약초와 광석 또는 모든 생성 지점 켜기"
 L["Turn on Minimap Icons or Every Spawn Point"] = "미니맵 아이콘 또는 모든 생성 지점 켜기"
 L["Herbs and ore on the world map: where you gathered them, or every spot they grow."] = "세계 지도에 약초와 광석을 표시합니다. 채집한 곳이나 자라는 모든 지점을 보여 줍니다."
+L["Best for %s"] = "%s 최적"
+L["Your Stats"] = "내 능력치"
+L["Their Gear"] = "상대 장비"
+L["Groups"] = "파티"
+L["Chat"] = "대화"

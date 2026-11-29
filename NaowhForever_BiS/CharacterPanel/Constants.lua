@@ -29,6 +29,21 @@ CP.C = {
     BADGE_INSET = 10,
     STAT_ROWS = 16,
     PER_5_SEC = 5,
+    PLATE_ART = "UI-Character-Info-Title",
+    PLATE_H = 30,
+    PLATE_W = 180,
+    PLATE_SIZE = 13,
+    DIVIDER_ART = "common-framedivider",
+    DIVIDER_LEVEL = 505,
+    DIVIDER_X = -6,
+    DIVIDER_Y = -1,
+    DIVIDER_W = 11,
+    BORDER_PARTS = "Interface\\CharacterFrame\\Char-Paperdoll-Parts",
+    BORDER_SIDES = "Interface\\CharacterFrame\\Char-Paperdoll-Vertical",
+    BORDER_ENDS = "Interface\\CharacterFrame\\Char-Paperdoll-Horizontal",
+    WHITE_RGB = { r = 1, g = 1, b = 1 },
+    PLATE_TITLE_Y = 1,
+    GROW = 20,
 }
 
 CP.TAB_RGB = CP.C.TAB_RGB

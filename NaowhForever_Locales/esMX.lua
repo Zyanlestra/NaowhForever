@@ -10725,3 +10725,8 @@ L["Every spot herbs and ore grow, on the world map; click one for a waypoint."] 
 L["Turn on Gathered Herbs and Ore or Every Spawn Point"] = "Activar Hierbas y mineral recolectados o Cada punto de aparición"
 L["Turn on Minimap Icons or Every Spawn Point"] = "Activar Íconos del minimapa o Cada punto de aparición"
 L["Herbs and ore on the world map: where you gathered them, or every spot they grow."] = "Hierbas y mineral en el mapa del mundo: donde los recolectaste o cada lugar donde crecen."
+L["Best for %s"] = "Mejor para %s"
+L["Your Stats"] = "Tus estadísticas"
+L["Their Gear"] = "Su equipo"
+L["Groups"] = "Grupos"
+L["Chat"] = "Chat"

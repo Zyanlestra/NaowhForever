@@ -26,7 +26,12 @@ local made = 0
 local created = {}
 local METHODS = {
     SetScript = function(f, script, fn) f.scripts[script] = fn end,
-    HookScript = function(f, script, fn) f.hooks[script] = fn end,
+    HookScript = function(f, script, fn)
+        f.hooks[script] = fn
+        local all = rawget(f, "allHooks") or {}
+        f.allHooks = all
+        all[#all + 1] = { script = script, fn = fn }
+    end,
     GetParent = function(f) return rawget(f, "parent") end,
     SetText = function(f, text) f.text = text end,
     Show = function(f) f.shown = true end,
@@ -40,16 +45,25 @@ local METHODS = {
     SetTextColor = function(f, r, g, b) f.r, f.g, f.b = r, g, b end,
     SetWidth = function(f, w) f.w = w end,
     SetHeight = function(f, h) f.h = h end,
+    SetSize = function(f, w, h) f.w, f.h = w, h end,
+    SetFrameLevel = function(f, level) f.level = level end,
+    SetColorTexture = function(f, r) f.color = r end,
     SetTexCoord = function(f, l) f.crop = l end,
     GetFrameLevel = function() return 1 end,
     GetStringWidth = function() return 40 end,
     GetText = function(f) return rawget(f, "text") end,
     GetWidth = function(f) return rawget(f, "w") or 300 end,
     GetHeight = function(f) return rawget(f, "h") or 37 end,
-    SetPoint = function(f, point, relative, _, x)
+    SetPoint = function(f, point, relative, ...)
+        local x = select(2, ...)
         local points = rawget(f, "points")
         if not points then points = {}; f.points = points end
         points[point] = relative
+        local args = rawget(f, "args")
+        if not args then args = {}; f.args = args end
+        local held = args[point]
+        if not held then held = {}; args[point] = held end
+        held[1], held[2], held[3], held[4] = relative, ...
         if point == "BOTTOMRIGHT" then f.right = x end
     end,
     ClearAllPoints = function(f)

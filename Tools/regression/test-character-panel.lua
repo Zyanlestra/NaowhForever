@@ -51,6 +51,8 @@ local METHODS = {
     SetDesaturated = function(f, on) f.desaturated = on end,
     SetWidth = function(f, w) f.w = w end,
     SetHeight = function(f, h) f.h = h end,
+    SetSize = function(f, w, h) f.w, f.h = w, h end,
+    SetAllPoints = function(f, region) f.points = { all = region or true } end,
     SetTexCoord = function(f, l) f.crop = l end,
     GetFrameLevel = function() return 1 end,
     GetStringWidth = function() return 40 end,

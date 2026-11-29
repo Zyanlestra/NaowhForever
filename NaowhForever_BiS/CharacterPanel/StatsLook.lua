@@ -1,4 +1,4 @@
--- StatsLook.lua: the game's stats rows in the BiS List's look, styled as its list makes them (CP.StatsLook).
+-- StatsLook.lua: the game's stats rows in the BiS List's look, styled as its list makes them, or on Forever only its headings (CP.StatsLook).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -10,11 +10,13 @@ local CATEGORY_Y = 8
 local RULE_X, RULE_Y = 8, 4
 local LABEL_GAP = 4
 local GAME_TITLE_Y = 1
+local LIST_SHIFT = 10
 
 local game = CP.PanelArt
 local uppers = {}
 local styled = setmetatable({}, { __mode = "k" })
 local fitted = {}
+local plated = setmetatable({}, { __mode = "k" })
 
 local function Upper(text)
     local upper = uppers[text]
@@ -81,17 +83,48 @@ local function StyleFrame(frame)
     StyleStat(nil, frame)
 end
 
+local function PlateCategory(_, frame)
+    local plate, title = frame.Background, frame.Title
+    if not (CP.On() and plate and title) then return end
+    plate:ClearAllPoints()
+    plate:SetPoint("CENTER", frame, "CENTER", LIST_SHIFT, 0)
+    plate:SetSize(C.PLATE_W, C.PLATE_H)
+    title:ClearAllPoints()
+    title:SetPoint("CENTER", LIST_SHIFT, GAME_TITLE_Y)
+    plated[frame] = true
+end
+
+local function PlateFrame(frame)
+    PlateCategory(nil, frame)
+end
+
+local function Unplate()
+    for frame in pairs(plated) do
+        frame.Background:ClearAllPoints()
+        frame.Background:SetAllPoints(frame)
+        frame.Title:ClearAllPoints()
+        frame.Title:SetPoint("CENTER", 0, GAME_TITLE_Y)
+    end
+    wipe(plated)
+end
+
 local StatsLook = {}
 CP.StatsLook = StatsLook
 
 StatsLook.Style = StyleStat
+StatsLook.Plate = PlateCategory
 
 function StatsLook.StyleAll(list)
     if list and list.ForEachFrame then list:ForEachFrame(StyleFrame) end
 end
 
+function StatsLook.PlateAll(list)
+    if list and list.ForEachFrame then list:ForEachFrame(PlateFrame) end
+end
+
 function StatsLook.Unstyle()
     Unfit()
+    Unplate()
     for frame, line in pairs(styled) do
         if frame.Background then frame.Background:SetAlpha(1) end
         if type(line) == "table" then

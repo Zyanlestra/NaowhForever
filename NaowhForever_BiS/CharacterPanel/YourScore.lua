@@ -72,7 +72,7 @@ local function Build()
     local stats = CharacterStatsPaneScrollBox
     badge = CP.ScoreCard(stats, nil, true)
     badge:SetIgnoreParentAlpha(true)
-    badge:SetHeight(CP.BARE_H + CP.LEGEND_GAP + C.TEXT_SIZE)
+    badge:SetHeight(CP.BARE_H + CP.ScoreLift() + CP.LEGEND_GAP + C.TEXT_SIZE)
     badge.average = ns.Font(badge, C.TEXT_SIZE, nil, T.muted)
     badge.average:SetPoint("TOP", badge.best, "BOTTOM", 0, -CP.LEGEND_GAP)
     if PaperDollFrame and PaperDollFrame.TopBackgroundStripHost then

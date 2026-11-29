@@ -10725,3 +10725,8 @@ L["Every spot herbs and ore grow, on the world map; click one for a waypoint."] 
 L["Turn on Gathered Herbs and Ore or Every Spawn Point"] = "Включить «Собранные травы и руда» или «Все места появления»"
 L["Turn on Minimap Icons or Every Spawn Point"] = "Включить «Значки на миникарте» или «Все места появления»"
 L["Herbs and ore on the world map: where you gathered them, or every spot they grow."] = "Травы и руда на карте мира: где вы их собирали или все места, где они растут."
+L["Best for %s"] = "Лучшее для %s"
+L["Your Stats"] = "Ваши характеристики"
+L["Their Gear"] = "Их экипировка"
+L["Groups"] = "Группы"
+L["Chat"] = "Чат"

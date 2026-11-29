@@ -1,4 +1,4 @@
--- InspectPanel.lua: the Naowh Inspect Panel (ns.InspectPanel): its switch, the window widened and dressed.
+-- InspectPanel.lua: the Naowh Inspect Panel (ns.InspectPanel): its switch, the window widened and dressed, or on Forever laid out as the character panel.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -19,6 +19,13 @@ local PANE_W, EDGE = CP.PANE_W, CP.EDGE
 local CARD_GAP, BODY_GAP = 10, 14
 local SWITCH_H, SWITCH_GAP = 26, 6
 local PANE_LEVEL = 20
+local FOREVER_TOP, FOREVER_EDGE = 32, 6
+local PLATE_GAP = 2
+local SECTION_PLATE_SIZE = 12
+local DIVIDER_ROOM = 16
+local WEAPON_GAP, WEAPON_DROP = 5, 4
+local TITLE_H, SLOT_TOP = 20, 80
+local TOP_SLOTS = { { "InspectHeadSlot", "TOPLEFT", 24 }, { "InspectHandsSlot", "TOPRIGHT", -20 } }
 local LEVEL_SIZE = CP.C.TEXT_SIZE
 local HOVER_ALPHA = 0.5
 local NO_ITEM = IP.NO_ITEM
@@ -34,9 +41,21 @@ local LABELS = { { key = "player", label = "Player" }, { key = "history", label 
 local NONE = {}
 
 IP.PANE_W, IP.EDGE, IP.CARD_GAP = PANE_W, EDGE, CARD_GAP
-IP.CARD_H = CP.BARE_H + CP.LEGEND_GAP + CP.C.TEXT_SIZE
-IP.BODY_Y = CARD_GAP + IP.CARD_H + BODY_GAP
 IP.BODY_W = PANE_W - 2 * EDGE
+IP.PLATE_ROOM = CP.C.PLATE_H + PLATE_GAP
+
+local function Measure()
+    IP.CARD_H = CP.BARE_H + CP.ScoreLift() + CP.LEGEND_GAP + CP.C.TEXT_SIZE
+    IP.BODY_Y = CARD_GAP + IP.CARD_H + BODY_GAP
+end
+Measure()
+
+function IP.Plate(parent, y, title)
+    local plate = CP.Plate(parent, SECTION_PLATE_SIZE)
+    plate:SetPoint("TOP", 0, -y)
+    plate.title:SetText(title)
+    return plate
+end
 
 local rival = CP.Rival({ key = "inspectPanel", winKey = "inspect", dbKey = "themedInspectSheet",
     name = ns.L("inspect window") })
@@ -45,7 +64,9 @@ IP.On = rival.On
 
 local game = CP.Restyler()
 local parts, applies = {}, {}
-local installed, built, loadHooked, widened, base, back, events, barHeight, readyGUID, mover
+local installed, built, loadHooked, widened, base, baseH, widenBy, back, events, barHeight, readyGUID, mover
+local box, modelPoint, weaponPoint
+local slotPoints = {}
 local waiting, settleQueued = false, false
 local tab, hasHistory = "player", false
 
@@ -81,6 +102,10 @@ local function Refresh()
     if not (built and IP.On() and InspectFrame:IsShown()) then return end
     local unit, guid = IP.Current()
     IP.unit, IP.guid = unit, guid
+    if IP.classArt then
+        local class = unit and select(2, UnitClass(unit))
+        CP.PaintClassArt(IP.classArt, Readable(class) and class or nil)
+    end
     for i = 1, #parts do parts[i](unit, guid) end
 end
 IP.Refresh = Refresh
@@ -147,7 +172,7 @@ local function PlaceInset()
     local inset = InspectFrame.Inset
     if not inset then return end
     inset:SetPoint("BOTTOMRIGHT", InspectFrame, "BOTTOMRIGHT",
-        (PANEL_INSET_RIGHT_OFFSET or 0) - (widened and PANE_W or 0), barHeight or PANEL_INSET_BOTTOM_OFFSET or 0)
+        (PANEL_INSET_RIGHT_OFFSET or 0) - (widened and widenBy or 0), barHeight or PANEL_INSET_BOTTOM_OFFSET or 0)
 end
 
 local function BarSet(frame, height)
@@ -161,14 +186,24 @@ local function Widen(on)
     local frame = InspectFrame
     base = base or frame:GetWidth()
     widened = on
-    frame:SetWidth(on and base + PANE_W or base)
+    widenBy = PANE_W
+    local width = base + PANE_W
+    if CP.Forever() then
+        width = math.max(base + PANE_W + DIVIDER_ROOM, CHARACTER_FRAME_WIDTH or 0)
+    end
+    frame:SetWidth(on and width or base)
+    if CP.Forever() then
+        baseH = baseH or frame:GetHeight()
+        local tall = CHARACTER_FRAME_HEIGHT and CHARACTER_FRAME_HEIGHT + CP.C.GROW or baseH
+        frame:SetHeight(on and math.max(baseH, tall) or baseH)
+    end
     for _, name in ipairs(INSPECTFRAME_SUBFRAMES or NONE) do
         local sub = _G[name]
         if sub then
             sub:ClearAllPoints()
             if on then
                 sub:SetPoint("TOPLEFT", frame, "TOPLEFT")
-                sub:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PANE_W, 0)
+                sub:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -widenBy, 0)
             else
                 sub:SetAllPoints(frame)
             end
@@ -177,8 +212,68 @@ local function Widen(on)
     PlaceInset()
 end
 
+local function FadeModel()
+    local model = InspectModelFrame
+    if model then
+        for _, key in ipairs(MODEL_ART) do game.Fade(model[key]) end
+    end
+    for _, name in ipairs(MODEL_BORDERS) do game.Fade(_G[MODEL_BORDER .. name]) end
+end
+
+local function CopyScene()
+    if not (box and IP.On()) then return end
+    CP.CopyScene(box, InspectModelFrame)
+    FadeModel()
+end
+
+local function PlaceSlots(on)
+    local doll = InspectPaperDollFrame
+    for _, entry in ipairs(TOP_SLOTS) do
+        local slot = _G[entry[1]]
+        if slot and doll then
+            slotPoints[slot] = slotPoints[slot] or { slot:GetPoint(1) }
+            slot:ClearAllPoints()
+            if on then
+                slot:SetPoint(entry[2], doll, entry[2], entry[3], -SLOT_TOP)
+            elseif slotPoints[slot][1] then
+                slot:SetPoint(unpack(slotPoints[slot]))
+            end
+        end
+    end
+end
+
+local function Fit(on)
+    local model, weapon = InspectModelFrame, _G.InspectMainHandSlot
+    if not box then return end
+    PlaceSlots(on)
+    if model then
+        modelPoint = modelPoint or { model:GetPoint(1) }
+        model:ClearAllPoints()
+        if on then model:SetAllPoints(box) elseif modelPoint[1] then model:SetPoint(unpack(modelPoint)) end
+    end
+    if weapon then
+        weaponPoint = weaponPoint or { weapon:GetPoint(1) }
+        weapon:ClearAllPoints()
+        if on then
+            weapon:SetPoint("TOP", box, "BOTTOM", -(weapon:GetWidth() + WEAPON_GAP), -WEAPON_DROP)
+        elseif weaponPoint[1] then
+            weapon:SetPoint(unpack(weaponPoint))
+        end
+    end
+end
+
 local function FadeGame()
     local frame = InspectFrame
+    if CP.Forever() then
+        game.Fade(frame.Bg)
+        game.Fade(frame.TopTileStreaks)
+        local inset = frame.Inset
+        if inset then
+            game.Fade(inset.Bg)
+            game.Fade(inset.NineSlice)
+        end
+        return CopyScene()
+    end
     game.Fade(frame.NineSlice)
     game.Fade(frame.PortraitContainer)
     game.Fade(frame.Bg)
@@ -188,11 +283,7 @@ local function FadeGame()
         game.Fade(inset.Bg)
         game.Fade(inset.NineSlice)
     end
-    local model = InspectModelFrame
-    if model then
-        for _, key in ipairs(MODEL_ART) do game.Fade(model[key]) end
-    end
-    for _, name in ipairs(MODEL_BORDERS) do game.Fade(_G[MODEL_BORDER .. name]) end
+    FadeModel()
     game.FadeClose(frame.CloseButton)
     for _, mode in ipairs(frame.ModeTabs and frame.ModeTabs.Tabs or NONE) do game.TintSideTab(mode) end
     local talents = InspectPaperDollFrame and InspectPaperDollFrame.InspectTalents
@@ -223,18 +314,37 @@ end
 
 local function Build()
     built = true
+    Measure()
     local frame = InspectFrame
     back = CP.Chrome(frame)
     if InspectModelFrame then CP.ModelPanel(back, InspectModelFrame) end
+    if CP.Forever() then
+        box = CP.ModelBox(back, _G.InspectHeadSlot, _G.InspectTrinket1Slot, InspectModelFrame,
+            InspectPaperDollFrame)
+        IP.box = box
+        if InspectPaperDollFrame then InspectPaperDollFrame:HookScript("OnShow", CopyScene) end
+    end
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPRIGHT", 0, -CP.HEADER)
-    pane:SetPoint("BOTTOMRIGHT")
+    if CP.Forever() then
+        pane:SetPoint("TOPRIGHT", 0, -FOREVER_TOP)
+        pane:SetPoint("BOTTOMRIGHT", 0, FOREVER_EDGE)
+    else
+        pane:SetPoint("TOPRIGHT", 0, -CP.HEADER)
+        pane:SetPoint("BOTTOMRIGHT")
+    end
     pane:SetWidth(PANE_W)
     pane:SetFrameLevel(frame:GetFrameLevel() + PANE_LEVEL)
-    CP.Split(back, pane)
+    if CP.Forever() then
+        local art = CP.ClassArt(back)
+        art:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, FOREVER_TOP - TITLE_H)
+        art:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
+        IP.classArt = art
+    end
+    CP.Split(back, pane, FOREVER_TOP - TITLE_H, FOREVER_EDGE)
     IP.pane = pane
-    IP.switch = Parts.Tabs(pane, IP.BODY_W, LABELS, Picked)
-    IP.switch:SetPoint("BOTTOM", 0, SWITCH_GAP)
+    local forever = CP.Forever()
+    IP.switch = Parts.Tabs(pane, IP.BODY_W, LABELS, Picked, forever)
+    IP.switch:SetPoint("BOTTOM", 0, forever and 0 or SWITCH_GAP)
     IP.bodies = {}
     for _, item in ipairs(LABELS) do
         local body = CreateFrame("Frame", nil, pane)
@@ -270,6 +380,7 @@ local function Apply()
     end
     if not installed then return end
     Widen(on)
+    Fit(on)
     if on then
         FadeGame()
         events:RegisterEvent("INSPECT_READY")

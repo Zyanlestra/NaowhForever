@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 
 local T = ns.THEME
 local IP = ns.InspectPanel
+local CP = ns.CharacterPanel
 
 local TITLE_SIZE, LINE_SIZE, META_SIZE = IP.SECTION_TITLE_SIZE, IP.SECTION_LINE_SIZE, 10
 local TITLE_H, ROW_H, CHAT_H, SECTION_GAP = IP.SECTION_TITLE_H, 18, 30, IP.SECTION_GAP
@@ -21,6 +22,7 @@ local PARTY_PLACE, RAID_PLACE = ns.L("Party"), ns.L("Raid")
 local SHORT, MINUTES, HOURS = ns.L("under a minute"), ns.L("%d min"), ns.L("%d h %d min")
 local PLACE = "%s, %s"
 local YOU = ns.L("You")
+local TEXT_GROUPS, TEXT_CHAT = ns.L("Groups"), ns.L("Chat")
 local CHANNEL = { WHISPER = ns.L("whisper"), PARTY = ns.L("party"), RAID = ns.L("raid"), INSTANCE_CHAT = ns.L("instance") }
 local META = "%s, %s"
 local NONE = {}
@@ -29,10 +31,15 @@ local body, summary, sessionsTitle, chatsTitle
 local sessionRows, chatRows = {}, {}
 local pieces, kinds = {}, {}
 
-local function Section(y, title)
+local function Section(y, title, plateTitle)
     local frame = CreateFrame("Frame", nil, body)
     frame:SetPoint("TOPLEFT", 0, -y)
     frame:SetPoint("TOPRIGHT", 0, -y)
+    if CP.Forever() then
+        frame:SetHeight(IP.PLATE_ROOM)
+        IP.Plate(frame, 0, plateTitle)
+        return frame, y + IP.PLATE_ROOM
+    end
     frame:SetHeight(TITLE_H)
     local text = ns.Font(frame, TITLE_SIZE, nil, T.accentSoft)
     text:SetPoint("TOPLEFT")
@@ -97,12 +104,12 @@ local function Build()
     summary:SetJustifyH("LEFT")
     summary:SetMaxLines(SUMMARY_LINES)
     local y
-    sessionsTitle, y = Section(SUMMARY_H, "GROUPS")
+    sessionsTitle, y = Section(SUMMARY_H, "GROUPS", TEXT_GROUPS)
     for i = 1, SESSIONS do
         sessionRows[i] = SessionRow(y)
         y = y + ROW_H
     end
-    chatsTitle, y = Section(y + SECTION_GAP, "CHAT")
+    chatsTitle, y = Section(y + SECTION_GAP, "CHAT", TEXT_CHAT)
     for i = 1, CHATS do
         chatRows[i] = ChatRow(y)
         y = y + CHAT_H

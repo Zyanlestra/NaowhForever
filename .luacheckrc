@@ -59,7 +59,7 @@ read_globals = {
     "UnitDefenseSkill", "UnitRangedAttackPower",
     "CheckInteractDistance", "ClearInspectPlayer", "InspectFrame", "NotifyInspect",
     "INSPECTFRAME_SUBFRAMES", "InspectLevelText", "InspectModelFrame", "InspectPaperDollFrame",
-    "PANEL_INSET_BOTTOM_OFFSET", "PANEL_INSET_RIGHT_OFFSET",
+    "PANEL_INSET_BOTTOM_OFFSET", "PANEL_INSET_RIGHT_OFFSET", "CHARACTER_FRAME_WIDTH", "CHARACTER_FRAME_HEIGHT",
     "ChatEdit_InsertLink", "ChatFrame1EditBox", "ChatFrameUtil", "ChatFrame_AddMessageEventFilter", "ChatFrame_RemoveMessageEventFilter", "CinematicFrame_CancelCinematic",
     "ClearCursor", "CloseQuest", "ColorPickerFrame", "CombatTextFont",
     "CombatTextFontOutline", "CompleteQuest", "ConfirmAcceptQuest",

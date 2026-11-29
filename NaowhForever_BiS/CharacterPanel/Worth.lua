@@ -1,4 +1,4 @@
--- Worth.lua: what a stat is worth to your spec, in words: its yardstick, its names and the hover card's line (CP.Worth).
+-- Worth.lua: what a stat is worth to your spec, in words: its yardstick, its names, the list's title and the hover card's line (CP.Worth).
 local ns = _G.NaowhForever
 
 local CP = ns.CharacterPanel
@@ -16,11 +16,12 @@ local UNCOUNTED_LINE = ns.L("%s does not count it.")
 local UNMEASURED_LINE = ns.L("%s weighs it %s.")
 local TEXT_YOUR_SPEC = ns.L("Your Spec")
 local TEXT_BEST_FOR = ns.L("BEST FOR ")
+local TEXT_PLATE_BEST = ns.L("Best for %s")
 
 local NAME = {}
 for _, stat in ipairs(SW.STATS) do NAME[stat[1]] = stat[2] end
 
-local shortNames, titles = {}, {}
+local shortNames, titles, plateTitles = {}, {}, {}
 
 local function Plain(value)
     local text = PLAIN_FORMAT:format(value):gsub("0+$", ""):gsub("%.$", "")
@@ -46,6 +47,15 @@ function Worth.Title(short)
     if not title then
         title = TEXT_BEST_FOR .. short:upper()
         titles[short] = title
+    end
+    return title
+end
+
+function Worth.PlateTitle(short)
+    local title = plateTitles[short]
+    if not title then
+        title = TEXT_PLATE_BEST:format(short)
+        plateTitles[short] = title
     end
     return title
 end

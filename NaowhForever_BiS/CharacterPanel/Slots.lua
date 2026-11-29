@@ -1,4 +1,4 @@
--- Slots.lua: a slot in the BiS List's look, laid over one of the game's slot buttons (CP.SlotOver, CP.FadeSlot, CP.CropSlot, CP.PaintEdge).
+-- Slots.lua: a slot in the BiS List's look, laid over one of the game's slot buttons (CP.SlotOver, CP.FadeSlot, CP.CropSlot, CP.PaintEdge, CP.FitMarks).
 local ns = _G.NaowhForever
 
 local CP = ns.CharacterPanel
@@ -42,6 +42,19 @@ local function SlotOver(button, slot)
     return over
 end
 
-CP.FadeSlot, CP.CropSlot = Fade, Crop
+local function FitMarks(over, button, styled)
+    local marks, icon = over.marks, button.icon
+    local size = icon and icon:GetHeight() or 0
+    marks:ClearAllPoints()
+    if styled or size <= 0 then
+        marks:SetAllPoints(over)
+        Parts.SizeItemMarks(marks, button:GetHeight())
+        return
+    end
+    marks:SetAllPoints(icon)
+    Parts.SizeItemMarks(marks, size)
+end
+
+CP.FadeSlot, CP.CropSlot, CP.FitMarks = Fade, Crop, FitMarks
 CP.PaintEdge = PaintEdge
 CP.SlotOver = SlotOver

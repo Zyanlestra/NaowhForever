@@ -1,4 +1,4 @@
--- Chrome.lua: the character panel dressed in the BiS List's look: the game's art faded or tinted under our frame.
+-- Chrome.lua: the character panel dressed in the BiS List's look, or on Forever the game's frame over Naowh's art.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -17,15 +17,23 @@ local TEXTURE = CP.C.TEXTURE
 local SIDE_TAB, SIDEBAR_TAB = "CharacterFrameModeTab", "PaperDollSidebarTab"
 local TEXT_BIS_LIST = ns.L(" BiS List")
 local POSITION = "characterPanelPosition"
+local BIS_BUTTON = "BiS List"
+local BIS_W, BIS_H = 66, 22
 local TAB_RGB, HOVER_ALPHA = CP.C.TAB_RGB, CP.C.HOVER_ALPHA
 local MODEL_ART = { "BackgroundTopLeft", "BackgroundTopRight", "BackgroundBotLeft", "BackgroundBotRight",
     "BackgroundOverlay" }
-
+local GROW = CP.C.GROW
 local game = CP.PanelArt
-local chrome, installed, levelMoved
+local chrome, installed, levelMoved, frameH, weaponPoint, modelPoints
 
 local function OpenBis()
     ns.OpenBisWindow()
+end
+
+local function BisLink(parent)
+    local bis = Parts.Link(parent, OpenBis, true)
+    Parts.SetLink(bis, Parts.Inline(St.STAR, St.BIS_RGB, Parts.CARD_DROP) .. TEXT_BIS_LIST)
+    return bis
 end
 
 local function Cover(frame, controls)
@@ -33,16 +41,88 @@ local function Cover(frame, controls)
     cover:SetAllPoints(controls)
     cover:SetFrameLevel(CharacterModelScene:GetFrameLevel() + COVER_LIFT)
     cover:EnableMouse(true)
-    local bis = Parts.Link(cover, OpenBis, true)
-    Parts.SetLink(bis, Parts.Inline(St.STAR, St.BIS_RGB, Parts.CARD_DROP) .. TEXT_BIS_LIST)
-    bis:SetPoint("RIGHT", frame.LeftPaneHost, "TOPRIGHT", -(TOGGLE_EDGE + TOGGLE_W + LINK_GAP),
+    BisLink(cover):SetPoint("RIGHT", frame.LeftPaneHost, "TOPRIGHT", -(TOGGLE_EDGE + TOGGLE_W + LINK_GAP),
         -(CP.BADGE_MID or BADGE_MID_FALLBACK))
     return cover
+end
+
+local function FadeModel()
+    local model = CharacterModelScene
+    if model then
+        for _, key in ipairs(MODEL_ART) do game.Fade(model[key]) end
+    end
+end
+
+local function CopyScene()
+    CP.CopyScene(chrome.box, CharacterModelScene)
+    FadeModel()
+end
+
+local function Grow(on)
+    local frame, weapon = CharacterFrame, _G.CharacterMainHandSlot
+    frameH = frameH or frame:GetHeight()
+    frame:SetHeight(frameH + (on and GROW or 0))
+    if not weapon then return end
+    weaponPoint = weaponPoint or { weapon:GetPoint(1) }
+    local point, relative, relativePoint, x, y = unpack(weaponPoint)
+    if not point then return end
+    weapon:ClearAllPoints()
+    weapon:SetPoint(point, relative, relativePoint, x, y + (on and GROW or 0))
+end
+
+local function FitModel(on)
+    local model, box = CharacterModelScene, chrome.box
+    if not (model and box) then return end
+    if not modelPoints then
+        modelPoints = {}
+        for i = 1, model:GetNumPoints() do modelPoints[i] = { model:GetPoint(i) } end
+    end
+    model:ClearAllPoints()
+    if on then return model:SetAllPoints(box) end
+    for _, point in ipairs(modelPoints) do model:SetPoint(unpack(point)) end
+end
+
+local function Resized()
+    frameH = CharacterFrame:GetHeight()
+    if CP.On() then Grow(true) end
+end
+
+local function ShowClassArt()
+    chrome.classArt:SetShown(chrome.hasClassArt == true and CharacterFrame.RightPaneHost:IsShown())
+end
+
+local function GameButton(frame)
+    local holder = CreateFrame("Frame", nil, PaperDollFrame or frame)
+    holder:SetAllPoints(frame.LeftPaneHost)
+    holder:SetFrameLevel(frame.LeftPaneHost:GetFrameLevel() + COVER_LIFT)
+    local bis = ns.Button(holder, BIS_BUTTON, BIS_W, BIS_H, OpenBis)
+    local toggle = frame.RightPaneToggleButton
+    if toggle then
+        bis:SetPoint("RIGHT", toggle, "LEFT", -LINK_GAP, 0)
+    else
+        bis:SetPoint("RIGHT", frame.LeftPaneHost, "TOPRIGHT", -(TOGGLE_EDGE + TOGGLE_W + LINK_GAP),
+            -BADGE_MID_FALLBACK)
+    end
+    return holder
 end
 
 local function Build()
     local frame = CharacterFrame
     chrome = CP.Chrome(frame)
+    if CP.Forever() then
+        chrome.box = CP.ModelBox(chrome, CharacterHeadSlot, _G.CharacterTrinket1Slot, frame.LeftPaneHost,
+            PaperDollFrame)
+        chrome.cover = GameButton(frame)
+        local right = frame.RightPaneHost
+        chrome.classArt = CP.ClassArt(chrome)
+        chrome.classArt:SetAllPoints(right)
+        chrome.hasClassArt = CP.PaintClassArt(chrome.classArt, select(2, UnitClass("player")))
+        right:HookScript("OnShow", ShowClassArt)
+        right:HookScript("OnHide", ShowClassArt)
+        ShowClassArt()
+        if frame.UpdateSize then hooksecurefunc(frame, "UpdateSize", Resized) end
+        return
+    end
     CP.ModelPanel(chrome, frame.LeftPaneHost)
     CP.Split(chrome, frame.RightPaneHost)
     local controls = CharacterModelScene and CharacterModelScene.ControlFrame
@@ -57,15 +137,10 @@ local function FadeAmmo()
     end
 end
 
-local function FadeModel()
-    local model = CharacterModelScene
-    if model then
-        for _, key in ipairs(MODEL_ART) do game.Fade(model[key]) end
-    end
-end
-
 local function PaperDollShown()
-    if CP.On() then FadeModel() end
+    if not CP.On() then return end
+    if CP.Forever() then return CopyScene() end
+    FadeModel()
 end
 
 local function FadeGame()
@@ -132,7 +207,7 @@ local function Install()
     if PaperDollFrame then PaperDollFrame:HookScript("OnShow", PaperDollShown) end
     local list = StatsList()
     if list and ScrollUtil and ScrollUtil.AddInitializedFrameCallback then
-        ScrollUtil.AddInitializedFrameCallback(list, StatsLook.Style, chrome, true)
+        ScrollUtil.AddInitializedFrameCallback(list, CP.Forever() and StatsLook.Plate or StatsLook.Style, chrome, true)
     end
 end
 
@@ -143,13 +218,29 @@ local function ShowChrome(on)
     if chrome.cover then chrome.cover:SetShown(on) end
 end
 
+local function FadePanes()
+    local frame = CharacterFrame
+    game.Fade(CharacterLevelTextBackground)
+    game.FadeTree(PaperDollFrame and PaperDollFrame.TopBackgroundStripHost)
+    game.FadeRegions(frame.LeftPaneHost)
+    game.FadeRegions(frame.RightPaneHost)
+    game.FadeRegions(CharacterStatsPaneScrollBox)
+end
+
 local function Dress()
+    ShowChrome(true)
+    if CP.Forever() then
+        FadePanes()
+        Grow(true)
+        FitModel(true)
+        StatsLook.PlateAll(StatsList())
+        return CopyScene()
+    end
     FadeGame()
     TintGame()
     game.Restyle(CharacterFrameTitleText, CP.TITLE_SIZE, T.fg)
     game.Restyle(CharacterLevelText, CP.LEVEL_SIZE, T.fg)
     PlaceLevel(true)
-    ShowChrome(true)
     StatsLook.StyleAll(StatsList())
 end
 
@@ -159,6 +250,10 @@ local function Apply()
     if not installed then return end
     if on then return Dress() end
     game.Restore()
+    if CP.Forever() then
+        Grow(false)
+        FitModel(false)
+    end
     PlaceLevel(false)
     StatsLook.Unstyle()
     ShowChrome(false)

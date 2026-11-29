@@ -52,7 +52,7 @@ end
 local function SlotUpdated(button)
     local over = overs[button]
     if not over or not IP.On() then return end
-    CP.CropSlot(button, true)
+    if not CP.Forever() then CP.CropSlot(button, true) end
     Paint(over)
 end
 
@@ -133,10 +133,12 @@ end
 IP.OnApply(function(on)
     if on and not installed then Install() end
     if not installed then return end
+    local styled = on and not CP.Forever()
     for button, over in pairs(overs) do
-        CP.FadeSlot(button, on and 0 or 1)
-        CP.CropSlot(button, on)
-        over.look:SetShown(on)
+        CP.FadeSlot(button, styled and 0 or 1)
+        CP.CropSlot(button, styled)
+        CP.FitMarks(over, button, styled)
+        over.look:SetShown(styled)
         if on then Paint(over) else over:Hide() end
     end
 end)

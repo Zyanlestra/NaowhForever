@@ -93,9 +93,14 @@ local function Build()
     card:SetScript("OnLeave", GameTooltip_Hide)
     IP.card = card
     local parent = InspectPaperDollFrame or InspectFrame
-    plate = CP.BadgePlate(parent)
+    local forever = CP.Forever()
+    plate = CP.BadgePlate(parent, forever)
     local model = InspectModelFrame or parent
-    plate:SetPoint("TOPLEFT", model, "TOPLEFT", CP.BADGE_INSET, -CP.BADGE_INSET)
+    if forever then
+        CP.OnLevelRow(plate, InspectFrame, InspectLevelText)
+    else
+        plate:SetPoint("TOPLEFT", model, "TOPLEFT", CP.BADGE_INSET, -CP.BADGE_INSET)
+    end
     plate:SetFrameLevel(model:GetFrameLevel() + PLATE_LEVEL)
     plate:Hide()
     IP.plate = plate

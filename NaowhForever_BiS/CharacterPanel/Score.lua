@@ -1,4 +1,4 @@
--- Score.lua: the Gear Score card: the score big, a bar to its share of the best, and the best under it; a bare card centres it all, bigger (CP.ScoreCard).
+-- Score.lua: the Gear Score card: the score big, a bar to its share of the best, and the best under it; a bare card centres it all, bigger, under the game's plate on Forever (CP.ScoreCard).
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -24,6 +24,10 @@ local TENTHS = 10
 local WAITING = "..."
 local LEVEL_COMPARE, BOTH_COMPARE = ns.NaowhScore.COMPARE.LEVEL, ns.NaowhScore.COMPARE.BOTH
 local TEXT_KICKER = ns.L("GEAR SCORE")
+local TEXT_PLATE = ns.L("Gear Score")
+local PLATE_GAP = 2
+local FOREVER_VALUE_SIZE = 26
+local PLATE_LIFT = C.PLATE_H + PLATE_GAP + FOREVER_VALUE_SIZE - VALUE_TOP - BARE_VALUE_SIZE
 local TEXT_LEVEL_BEST, TEXT_BEST = ns.L("Level %d best %%.1f"), ns.L("Best %.1f")
 
 local legends = {}
@@ -88,6 +92,10 @@ end
 
 CP.BADGE_H = BAR_TOP + BAR_H + LEGEND_GAP + LEGEND_SIZE + LEGEND_BOTTOM
 CP.BARE_H = BARE_H
+
+function CP.ScoreLift()
+    return CP.Forever() and PLATE_LIFT or 0
+end
 CP.WAITING = WAITING
 CP.CARD_W, CP.LEGEND_SIZE, CP.LEGEND_GAP, CP.GOAL_RGB = CARD_W, LEGEND_SIZE, LEGEND_GAP, GOAL_RGB
 
@@ -121,6 +129,16 @@ function CP.SizeScoreCard(card, width)
     end
 end
 
+local function Plated(card)
+    card.kicker:Hide()
+    card.plate = CP.Plate(card)
+    card.plate:SetPoint("TOP")
+    card.plate.title:SetText(TEXT_PLATE)
+    card.value:SetFont(ns.UIFontPath(), FOREVER_VALUE_SIZE, "")
+    card.value:ClearAllPoints()
+    card.value:SetPoint("TOP", 0, -(C.PLATE_H + PLATE_GAP))
+end
+
 function CP.ScoreCard(parent, width, bare)
     local card = CreateFrame("Button", nil, parent)
     card:SetHeight(CP.BADGE_H)
@@ -144,6 +162,7 @@ function CP.ScoreCard(parent, width, bare)
         card.best:ClearAllPoints()
         card.best:SetPoint("TOP", card.value, "BOTTOM", 0, -LEGEND_GAP)
         card:SetHeight(BARE_H)
+        if CP.Forever() then Plated(card) end
     end
     return card
 end

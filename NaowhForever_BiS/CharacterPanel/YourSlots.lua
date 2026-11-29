@@ -1,4 +1,4 @@
--- YourSlots.lua: your character panel's slots: our look over the game's, and their marks.
+-- YourSlots.lua: your character panel's slots: our look over the game's (the game's own on Forever), and their marks.
 local ns = _G.NaowhForever
 
 local GetInventoryItemID = GetInventoryItemID
@@ -39,6 +39,10 @@ local function PaintAll()
     for _, over in pairs(overs) do Paint(over) end
 end
 
+local function Styled()
+    return CP.On() and not CP.Forever()
+end
+
 local function MarksOn()
     return CP.On() or (S.Get("enabled") == true and S.Get("characterPanelSlotMarks") == true
         and not ns.GamepadStandDown())
@@ -47,7 +51,7 @@ end
 local function SlotUpdated(button)
     local over = overs[button]
     if not over or not MarksOn() then return end
-    if CP.On() then CropSlot(button, true) end
+    if Styled() then CropSlot(button, true) end
     Paint(over)
 end
 
@@ -72,12 +76,13 @@ local function Install()
 end
 
 local function Apply()
-    local styled, marked = CP.On(), MarksOn()
+    local styled, marked = Styled(), MarksOn()
     if marked and not installed then Install() end
     if not installed then return end
     for button, over in pairs(overs) do
         FadeSlot(button, styled and 0 or 1)
         CropSlot(button, styled)
+        CP.FitMarks(over, button, styled)
         over.look:SetShown(styled)
         if marked then Paint(over) else over:Hide() end
     end

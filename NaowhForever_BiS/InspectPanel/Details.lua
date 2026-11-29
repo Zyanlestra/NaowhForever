@@ -3,6 +3,7 @@ local ns = _G.NaowhForever
 
 local T = ns.THEME
 local IP = ns.InspectPanel
+local CP = ns.CharacterPanel
 local SW = ns.StatWeights
 local St = ns.Shared.Style
 local Parts = ns.Shared.Parts
@@ -13,6 +14,9 @@ local GUILD_INFO_NAME = 3
 local TITLE_H, LINE_H, SECTION_GAP = IP.SECTION_TITLE_H, 18, IP.SECTION_GAP
 local NOTE_LINES, NOTE_MAX = 3, 200
 local LINK_GAP = 10
+local PLATE_PAD = 10
+local TEXT_TALENTS, TEXT_THEIR_GEAR = ns.L("Talents"), ns.L("Their Gear")
+local TEXT_GUILD, TEXT_NOTE = ns.L("Guild"), ns.L("Note")
 local WAITING = "..."
 local TREES = "%d/%d/%d"
 local POINTS = ns.L("%d points")
@@ -40,7 +44,8 @@ local talents = { spent = {}, ids = {} }
 local counts, links = {}, {}
 local menuGUID
 
-local function Section(y, title)
+local function Section(y, title, plateTitle)
+    if CP.Forever() then return y + IP.PLATE_ROOM, IP.Plate(body, y, plateTitle) end
     local text = ns.Font(body, TITLE_SIZE, nil, T.accentSoft)
     text:SetPoint("TOPLEFT", 0, -y)
     text:SetText(title)
@@ -311,11 +316,11 @@ end
 local function Build()
     body = IP.bodies.player
     rows = {}
-    local y = Section(0, "TALENTS")
+    local y = Section(0, "TALENTS", TEXT_TALENTS)
     rows.points, y = Line(y)
     rows.build, y = Line(y)
     Color(rows.build.left, T.accentSoft)
-    y = Section(y + SECTION_GAP, ns.L("THEIR GEAR"))
+    y = Section(y + SECTION_GAP, ns.L("THEIR GEAR"), TEXT_THEIR_GEAR)
     rows.level, y = Line(y)
     rows.check, y = Line(y)
     rows.empty, y = Line(y)
@@ -323,7 +328,7 @@ local function Build()
     rows.level.left:SetText(ITEM_LEVEL)
     rows.check.left:SetText(UNENCHANTED)
     rows.empty.left:SetText(EMPTY_SLOTS)
-    y = Section(y + SECTION_GAP, "GUILD")
+    y = Section(y + SECTION_GAP, "GUILD", TEXT_GUILD)
     rows.guild, y = Line(y)
     rows.link, y = Line(y)
     Color(rows.link.left, T.muted)
@@ -334,11 +339,17 @@ local function Build()
     rows.note = note
     local outer = body
     body = note
-    local top = Section(0, "NOTE")
+    local top, plate = Section(0, "NOTE", TEXT_NOTE)
     body = outer
     local edit = Parts.Link(note, EditNote)
     Parts.SetLink(edit, "Note")
-    edit:SetPoint("TOPRIGHT", 0, 0)
+    if plate then
+        plate.title:ClearAllPoints()
+        plate.title:SetPoint("LEFT", plate, "LEFT", PLATE_PAD, 0)
+        edit:SetPoint("RIGHT", plate, "RIGHT", -PLATE_PAD, 0)
+    else
+        edit:SetPoint("TOPRIGHT", 0, 0)
+    end
     local tag = Parts.Link(note, TagMenu)
     Parts.SetLink(tag, ns.L("Tag"))
     tag:SetPoint("RIGHT", edit, "LEFT", -LINK_GAP, 0)

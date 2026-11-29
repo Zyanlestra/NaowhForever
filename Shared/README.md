@@ -103,8 +103,9 @@ Shared/
                    frame with its title bar, portrait and red close (Parts.ForeverFrame), insets, buttons,
                    fields, the search box, tabs, check boxes, dropdowns, sliders, swatches, the
                    help tip, list bars, headings, scroll chevrons, a card on the game's card art
-                   (Parts.ForeverCard), a window's Journeys art (Parts.ForeverWindowArt), and the
-                   options window's header band and metal rails (Parts.ForeverPanes)
+                   (Parts.ForeverCard), a window's Journeys art (Parts.ForeverWindowArt) and its
+                   soft light (Parts.ForeverLight), and the options window's header band and metal
+                   rails (Parts.ForeverPanes)
   UI/Tabs.lua      a switch of parts side by side (Parts.Tabs; `bar.equal` gives each the same width), and a search box (Parts.SearchBox)
   UI/SettingsCard.lua a module's card at the top of its settings page: the logo, a line or two, and the
                    button that opens its window

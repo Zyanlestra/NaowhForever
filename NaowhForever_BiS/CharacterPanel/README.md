@@ -6,6 +6,10 @@ it does: its slots' clicks, drags and tooltips, its tabs and its stats. Naowh fa
 
 Off by default (BiS List > Character Panel), and nothing is hooked until it is first turned on.
 
+On the Forever skin the game's frame, portrait, close, model and slots stay as they are; only its
+panes' backgrounds give way to Naowh's window art, and Naowh's parts sit on top under the game's
+heading plates, with the BiS List as the game's red button.
+
 EllesmereUI styles the same panel, and the two are never on at once. Turning Naowh's on turns
 EllesmereUI's Character Sheet off (`EllesmereUIDB.themedCharacterSheet = false`, what its own
 switch sets), and turning Naowh's off turns it back on if Naowh's was what turned it off; either
@@ -29,17 +33,23 @@ CharacterPanel/
   Restyler.lua         fades, tints and restyles the game's art and text, and puts it all back
                        (CP.Restyler); the character panel's own (CP.PanelArt)
   Frame.lua            the frame both panels wear: our backdrop, title rule, logo and close cross,
-                       the model's panel and the split (CP.Chrome, CP.ModelPanel, CP.Split)
+                       the model's panel and the split (CP.Chrome, CP.ModelPanel, CP.Split); on
+                       Forever none of it: Naowh's window art, the game's divider and its
+                       heading plate (CP.Plate)
   Move.lua             both windows dragged by their title bar while the panel is on, each kept
                        where you left it (CP.Movable, CP.ShowMover)
-  Slots.lua            a slot's look over one of the game's slot buttons (CP.SlotOver)
+  Slots.lua            a slot's look over one of the game's slot buttons (CP.SlotOver), its marks
+                       fitted to the icon where the game's frame shows (CP.FitMarks)
   Score.lua            the Gear Score card: the score big, a bar to its share of the best, or
-                       bare, centred with the best under the score (CP.ScoreCard)
-  Badge.lua            the supporter badge plate and its hover card (CP.BadgePlate)
+                       bare, centred with the best under the score, under the game's plate on
+                       Forever (CP.ScoreCard)
+  Badge.lua            the supporter badge plate and its hover card (CP.BadgePlate), on Forever
+                       on a window's level row (CP.OnLevelRow)
   StatRows.lua         the stats' heading and rows: each with a bar for its worth against the
                        spec's yardstick ("VS AGI"), your total, and a hover card for what it is
                        worth and what it does (CP.StatRows)
-  StatsLook.lua        the game's stats rows restyled as its list makes them (CP.StatsLook)
+  StatsLook.lua        the game's stats rows restyled as its list makes them, on Forever only
+                       its headings, at our plates' width (CP.StatsLook)
   YourSlots.lua        your slots: edge in the quality's colour, item level, Forever's mark,
                        your BiS's star, the enchant dot
   YourScore.lua        your Gear Score card under your level, bare, with your average item
@@ -49,7 +59,9 @@ CharacterPanel/
   SpecStats.lua        the stats: your spec's first (the stats it weighs, in a fixed order), or
                        the game's All Stats; the switch at the bottom
   Chrome.lua           the panel dressed: the game's art faded or tinted under our frame, the
-                       BiS List link, your level on the badge's row
+                       BiS List link, your level on the badge's row; on Forever the panes'
+                       backgrounds faded, the model's art in a bordered box between the slots,
+                       and the BiS List button, left of the game's toggle
   UI/SettingsPage.lua  its cards on BiS List > Character
 ```
 
@@ -89,6 +101,48 @@ the game's art comes back and ours hides.
   nothing at load; the `Your*` files, `SpecStats.lua` and `Chrome.lua` put them on your panel. These
   load in that order so their setting and `ns.OnApply` listeners run in it: the slots, your score,
   your badge, then the stats (placed under your score's card) and the frame.
+- The Forever skin is read when each part is built (`CP.Forever()`), never at load: it is picked
+  at login and changing it takes a reload. On it the game's art is never faded, tinted or
+  restyled but for its panes' own backgrounds (the left pane's, the level row's strip, the stone
+  and stats background on the right), faded so Naowh's window art (`Parts.ForeverWindowArt`, on
+  our frame) shows under the whole panel as one background, with the options window's soft light
+  (`Parts.ForeverLight`), as on the Professions window. The model's grey race scene
+  (`SetPaperDollBackground`'s four textures, which the game desaturates, and its overlay) spans
+  the whole pane and would hide the window art, so on each paper doll show it is copied into a
+  box between the slot columns, as tall as they are, and the game's are faded. The box shows only
+  with the paper doll (`CP.ModelBox`'s page), not on the other tabs. It is framed by the game's own
+  paper-doll border (`Char-Paperdoll-Parts`, `-Vertical`, `-Horizontal`, as the
+  Inspect window's model wears it); that art is see-through on its inner edge, so the scene runs
+  `SCENE_BLEED` under it all round, on a black backing as the game's lies on its plain dark pane
+  (the textures fade out at their foot). Only the textures are copied: the crops are the character
+  panel's (`SCENE_CUT`), as the inspect window shows its lower textures whole, faded foot and all.
+  The model scene fills the box too, as the Inspect window's
+  model does (it spans the whole left pane, its feet under the weapons). On the stats side the
+  stone and stats background are faded and your class's art (the game's own
+  `UI-Character-Info-<CLASS>-BG`, behind its stats list, faded too) is stretched over the whole
+  side (`CP.ClassArt`), hidden with the side when the game's toggle folds it away; the game's
+  divider stays. The window is `GROW` taller (again
+  after each `UpdateSize`) with the main-hand slot, anchored to the pane's bottom, kept in place,
+  so the room shows under the weapons.
+  Where the game's slot frames show, the marks are fitted to the icon:
+  their shade under the item level otherwise covers the frame's lower edge. The headings are the
+  game's own atlas (`UI-Character-Info-Title`, from its CharacterFrame.xml), every one of ours
+  `PLATE_W` wide and centered, and its All Stats headings made the same as its list builds them
+  (`StatsLook.Plate`: centered in the pane, clear of the list's scrollbar; the list is inset 10
+  left and 30 right for it, so its middle is `LIST_SHIFT` left of the pane's); your spec's rows are
+  the other skin's, every stat shown at once, a little wider (`FOREVER_EDGE`). The
+  model's controls stay the game's (no cover over them) and the BiS List button sits left of the
+  game's stats toggle. Your badge sits on your level's row where a Forever window's title starts
+  (`FOREVER_TITLE_LEFT`): above the head slot it was under the game's class portrait. It is
+  anchored, not measured (`CP.OnLevelRow`, which the Inspect Panel's badge uses too), so it is in
+  place on the first open, before anything is laid out.
+- The game's frames the Character Panel moves or sizes, each put back when it goes off:
+  `PaperDollLevelInfo` (the level line, on the badge's row, Naowh's skin only) and
+  `CharacterStatsPaneScrollBox` (the stats list, under your score); on Forever `CharacterFrame`'s
+  height (`GROW` taller, again after each `UpdateSize`), `CharacterMainHandSlot`'s anchor (lifted by
+  `GROW`) and `CharacterModelScene`'s anchors (fitted to the box). The rest of the game's art is
+  only faded. None of these frames is protected in Forever's CharacterFrame.xml, and the only part
+  that runs in combat is the `UpdateSize` post-hook.
 - `HALF` is added before `math.floor` to round to the nearest whole; `RING_OUT` is the house's black
   ring one pixel outside an edge.
 - `CP.PANE_W` is the game's right pane (`RightPaneHost` in its CharacterFrame.xml); `CP.EDGE` is the
@@ -182,3 +236,9 @@ no garbage from a slot's update.
 hooked until a panel asks, the spot kept per account and put back after the game places its
 panels, and nothing moved while the panel is off, the window hidden, or in combat on a protected
 window.
+
+`lua Tools/regression/test-character-panel-forever.lua`: the same stubs on the Forever skin: the
+game's frame, title, level and slot frames left alone, Naowh's window art under the panes, the
+model's art in its bordered box, the marks inside the icon, the score and your spec's stats under
+the game's plate, every stat shown, the BiS List button by the game's toggle and your badge on your
+level's row.

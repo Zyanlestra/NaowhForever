@@ -1495,6 +1495,10 @@ local function LightHalf(window, area, left)
     return half
 end
 
+function Parts.ForeverLight(window, area)
+    return { LightHalf(window, area, true), LightHalf(window, area, false) }
+end
+
 function Parts.ForeverPanes(window, bandH, columnW)
     local panes = {}
     panes.band = window:CreateTexture(nil, "BACKGROUND", nil, St.FOREVER_LIGHT_SUBLEVEL)
@@ -1518,7 +1522,7 @@ function Parts.ForeverPanes(window, bandH, columnW)
     panes.area = CreateFrame("Frame", nil, window)
     panes.area:SetPoint("TOPLEFT", columnW + St.FOREVER_RAIL, -top)
     panes.area:SetPoint("BOTTOMRIGHT")
-    panes.light = { LightHalf(window, panes.area, true), LightHalf(window, panes.area, false) }
+    panes.light = Parts.ForeverLight(window, panes.area)
     window.foreverPanes = panes
     return panes
 end

@@ -1,12 +1,29 @@
 # Inspect Panel
 
-The game's inspect window in the BiS List's look, as the Naowh Character Panel dresses the
-character panel, with a pane of ours on its right for the player you inspect. Blizzard keeps the
-window and everything it does: its slots' clicks and tooltips, ctrl-click to the dressing room,
-the Talents button, the Guild tab. Naowh fades its art (`SetAlpha`, never `Hide`), widens the
-window by the pane (its own frames keep their width on the left) and lays its own frames over
-it, from post-hooks only. Like the character panel, it moves by a drag on its title bar and is
-kept where you left it (`CP.Movable`, `CharacterPanel/Move.lua`).
+The game's inspect window in the BiS List's look, as the Naowh Character Panel dresses the character
+panel, with a pane of ours on its right for the player you inspect. Blizzard keeps the window and
+everything it does: its slots' clicks and tooltips, ctrl-click to the dressing room, the Talents
+button, the Guild tab. Naowh fades its art (`SetAlpha`, never `Hide`), widens the window by the pane
+(its own frames keep their width on the left) and lays its own frames over it, from post-hooks only.
+Like the character panel, it moves by a drag on its title bar and is kept where you left it
+(`CP.Movable`, `CharacterPanel/Move.lua`).
+
+On the Forever skin the art is not faded: the window is widened the same way, Naowh's window art
+shows under all of it (the inset's own background and border are faded, and the window's own fill
+and streaks, which the character panel's frame does not have), the window is split as the character
+panel is (our pane its right pane's width, flush right), the two slot columns sit where the
+character panel's do (on the paper doll, 24 and 20 in, `SLOT_TOP` down), their badge sits on the
+level row as yours does (`CP.OnLevelRow`), the model sits in the character panel's box
+(`CP.ModelBox`: between the slot columns, as tall as they are, in the game's paper-doll border, the
+model's grey race scene copied in by `CP.CopyScene` on each paper doll show, the game's own scene
+and model border faded), the model fills the box and the weapons sit centered under it, the window
+is made as wide and tall as the character panel so the Player tab fits above its switch and the
+divider has room beside the slots, and the pane sits inside the game's frame over their class's art
+(`CP.ClassArt`, from the title bar's foot), as your stats side has yours, behind the game's divider
+(`common-framedivider`, as on its character panel, from the title bar's foot to the frame's bottom
+edge, at the game's frame level 505 so its pointed ends lie over both and join them), its sections
+under game heading plates of the score's size, as on the Character Panel. The Player / History
+switch sits at the pane's foot without its rail, which would run into the frame's bottom edge.
 
 On by default (BiS List > Character > Inspect Panel), like the Character Panel, and nothing is hooked
 or built until the game loads its inspect window (`Blizzard_InspectUI`, on the first inspect).
@@ -38,7 +55,8 @@ this was what turned it off, either way with a reload offered; while EllesmereUI
   shown on theirs.
 - **Score card:** their Gear Score as your panel's card (bare and centred), yours under it to compare. Read from
   their gear while the game's inspect data is theirs, "..." while their items load.
-- **Badge plate:** their supporter badge in the model's corner, as yours on your panel.
+- **Badge plate:** their supporter badge in the model's corner (on Forever on the level row), as
+  yours on your panel.
 - **Player tab:** talents (points per tree, their lead tree and its role, and one of Naowh's
   Training Planner builds by name when their points follow it), the gear check (unenchanted and
   empty slots, item level, upgrades for you), their guild and how you know them, and your note
@@ -88,6 +106,15 @@ Its sizes and colours shared with the Character Panel come from `CP.C` (`Charact
 
 ## Why
 
+- The game's frames the Inspect Panel moves or sizes, each put back when it goes off:
+  `InspectFrame`'s width (a pane wider), `InspectFrame.Inset`'s bottom right and the tabs' frames
+  (`INSPECTFRAME_SUBFRAMES`, kept on the left part); on Forever also `InspectFrame`'s height,
+  `InspectHeadSlot` and `InspectHandsSlot` (the slot columns hung lower), `InspectModelFrame`
+  (fitted to the box) and `InspectMainHandSlot` (centered under it). Its size is the game's
+  character panel's with the stats pane open and Naowh's panel on (`CHARACTER_FRAME_WIDTH`,
+  `CHARACTER_FRAME_HEIGHT` and `GROW`), not the character window's size of the moment, so it is the
+  same whichever way that window was left. None of these frames is protected in Forever's inspect
+  XML.
 - Each part paints on `IP.Refresh` with the unit and GUID shown, and reads the game's inspect data
   only while `IP.Ready` says it is that player's: a stale `INSPECT_READY` is ignored.
 - Gear the game says they wear but sends none of (an inspect cleared under the window) is asked for
@@ -112,6 +139,12 @@ Its sizes and colours shared with the Character Panel come from `CP.C` (`Charact
   orange dot marks a slot an enchanter could enchant that has none.
 
 ## Checking
+
+`lua Tools/regression/test-inspect-panel-forever.lua`: the same stubs on the Forever skin: the
+window widened with the game's frame, side tabs and slot frames left alone, Naowh's window art
+under it, the slots as low as the character panel's, their badge on the level row, the model in
+the box with the weapons under it, the pane over their class's art, the score and each section under a
+plate, nothing left when off.
 
 `lua Tools/regression/test-inspect-panel.lua`: off and hooking nothing; waiting for the game's
 inspect window; on, the art faded, the window widened and each part painted for the GUID shown;

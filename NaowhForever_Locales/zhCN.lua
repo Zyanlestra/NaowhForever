@@ -10727,3 +10727,8 @@ L["Every spot herbs and ore grow, on the world map; click one for a waypoint."] 
 L["Turn on Gathered Herbs and Ore or Every Spawn Point"] = "开启「已采集草药与矿石」或「所有刷新点」"
 L["Turn on Minimap Icons or Every Spawn Point"] = "开启「小地图图标」或「所有刷新点」"
 L["Herbs and ore on the world map: where you gathered them, or every spot they grow."] = "在世界地图上显示草药和矿石：你采集过的位置，或所有生长点。"
+L["Best for %s"] = "%s最佳"
+L["Your Stats"] = "你的属性"
+L["Their Gear"] = "其装备"
+L["Groups"] = "队伍"
+L["Chat"] = "聊天"

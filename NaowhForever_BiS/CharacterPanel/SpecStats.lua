@@ -21,6 +21,7 @@ local EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "COMBAT_RATING_UPDATE", "ADDON_REST
 local UNIT_EVENTS = { "UNIT_STATS", "UNIT_ATTACK_POWER", "UNIT_RANGED_ATTACK_POWER", "UNIT_DAMAGE",
     "UNIT_ATTACK_SPEED", "UNIT_RESISTANCES" }
 local TEXT_YOUR_STATS = ns.L("YOUR STATS")
+local TEXT_PLATE_STATS = ns.L("Your Stats")
 local TEXT_WORTH = ns.L("WORTH")
 local LABELS = { { key = "spec", label = "Your Spec" }, { key = "all", label = "All Stats" } }
 
@@ -50,7 +51,11 @@ local function Paint()
     local weights = key and SW.For(key)
     local short = Worth.ShortName(spec)
     local yard = Worth.Yardstick(weights)
-    view.title:SetText(spec and Worth.Title(short) or TEXT_YOUR_STATS)
+    if CP.Forever() then
+        view.title:SetText(spec and Worth.PlateTitle(short) or TEXT_PLATE_STATS)
+    else
+        view.title:SetText(spec and Worth.Title(short) or TEXT_YOUR_STATS)
+    end
     view.head:SetText(D.HEADING[yard] or TEXT_WORTH)
     view.specName, view.yard = short, yard
     view.yardWeight = yard and weights[yard] or Worth.YARD

@@ -16,8 +16,11 @@ local FRAME_FREE = { ["GameTooltip:Hide"] = true }
 
 local FRAME_ALLOWED = {
     ["NaowhForever_BiS/CharacterPanel/Chrome.lua"] = {
-        why = "the level line, not protected, put on the badge row while the panel is on and back on the game's strip when off",
-        calls = { ["PaperDollLevelInfo:ClearAllPoints"] = 1, ["PaperDollLevelInfo:SetPoint"] = 2 } },
+        why = "the level line, not protected, put on the badge row while the panel is on and back on the game's strip when off; on Forever the window (no secure frames) a little taller, its main-hand slot kept in place, its model scene (not protected) fitted to the box between the slots, all put back off",
+        calls = { ["PaperDollLevelInfo:ClearAllPoints"] = 1, ["PaperDollLevelInfo:SetPoint"] = 2,
+            ["CharacterFrame:SetHeight"] = 1, ["CharacterModelScene:ClearAllPoints"] = 1,
+            ["CharacterModelScene:SetAllPoints"] = 1, ["CharacterModelScene:SetPoint"] = 1,
+            ["CharacterMainHandSlot:ClearAllPoints"] = 1, ["CharacterMainHandSlot:SetPoint"] = 1 } },
     ["NaowhForever_QoL/TopBar/UI/Tooltips.lua"] = { why = "the bar's own tooltip size, put back on hide",
         calls = { ["GameTooltip:SetScale"] = 1 } },
     ["NaowhForever_QoL/TopBar/UI/Widgets.lua"] = {
@@ -43,9 +46,12 @@ local FRAME_ALLOWED = {
             ["ProfessionsFrame.ProfessionsOverviewTab:ClearAllPoints"] = 2,
             ["ProfessionsFrame.ProfessionsOverviewTab:SetPoint"] = 2 } },
     ["NaowhForever_BiS/InspectPanel/InspectPanel.lua"] = {
-        why = "the inspect window (no secure frames) a pane wider, its tabs' frames and inset kept left; put back off",
-        calls = { ["InspectFrame:SetWidth"] = 1, ["InspectFrame.Inset:SetPoint"] = 1,
-            ["_G[...]:ClearAllPoints"] = 1, ["_G[...]:SetPoint"] = 2, ["_G[...]:SetAllPoints"] = 1 } },
+        why = "the inspect window (no secure frames) a pane wider, on Forever as tall as the character panel, its two slot columns hung lower, its model fitted to the box between them and its weapons centered under it, its tabs' frames and inset kept left; put back off",
+        calls = { ["InspectFrame:SetWidth"] = 1, ["InspectFrame:SetHeight"] = 1, ["InspectFrame.Inset:SetPoint"] = 1,
+            ["InspectModelFrame:ClearAllPoints"] = 1, ["InspectModelFrame:SetAllPoints"] = 1,
+            ["InspectModelFrame:SetPoint"] = 1,
+            ["InspectMainHandSlot:ClearAllPoints"] = 1, ["InspectMainHandSlot:SetPoint"] = 2,
+            ["_G[...]:ClearAllPoints"] = 2, ["_G[...]:SetPoint"] = 4, ["_G[...]:SetAllPoints"] = 1 } },
     ["NaowhForever_BiS/CharacterPanel/SpecStats.lua"] = { why = "the stats list moved under your score; put back off",
         calls = { ["CharacterStatsPaneScrollBox:ClearAllPoints"] = 1, ["CharacterStatsPaneScrollBox:SetPoint"] = 2 } },
     ["Shared/Game/Played.lua"] = { why = "the chat frames' /played line muted while ours asks, registered again after",
@@ -151,23 +157,59 @@ local function FrameCalls(line, counts, aliases)
     end
 end
 
+-- The values of a local's list, split at its top-level commas (local a, b = X, _G.Y).
+local function Values(text)
+    local parts, depth, start, quote = {}, 0, 1, nil
+    for i = 1, #text do
+        local c = text:sub(i, i)
+        if quote then
+            if c == quote then quote = nil end
+        elseif c == "\"" or c == "'" then
+            quote = c
+        elseif c == "(" or c == "{" or c == "[" then
+            depth = depth + 1
+        elseif c == ")" or c == "}" or c == "]" then
+            depth = depth - 1
+        elseif c == "," and depth == 0 then
+            parts[#parts + 1] = text:sub(start, i - 1)
+            start = i + 1
+        end
+    end
+    parts[#parts + 1] = text:sub(start)
+    return parts
+end
+
 -- Locals that hold one of the game's frames (local frame = InspectFrame, local inset =
--- InspectFrame.Inset, local sub = _G[name]), until the name is declared again or a function starts.
+-- InspectFrame.Inset, local sub = _G[name], each name of local frame, weapon = CharacterFrame,
+-- _G.CharacterMainHandSlot), until the name is declared again or a function starts.
 local function Aliases(line, aliases)
     if line:find("^%s*local%s+function%f[%W]") or line:find("^%s*function%f[%W]") then
         for k in pairs(aliases) do aliases[k] = nil end
     end
-    for name, value in line:gmatch("local%s+([%w_]+)[%w_,%s]*=%s*([^\n]+)") do
-        local path = value:match("^_G%.([%w_%.]+)") or value:match("^([%w_%.]+)")
-        local root = path and path:match("^[%w_]+")
-        if value:find("^_G%[") then
-            aliases[name] = "_G[...]"
-        elseif root and BLIZZARD[root] and not value:find("^[%w_%.]+%s*[%(:]") then
-            aliases[name] = path
-        else
-            aliases[name] = nil
+    for names, list in line:gmatch("local%s+([%w_][%w_,%s]-)%s*=%s*([^\n]+)") do
+        local values, n = Values(list), 0
+        for name in names:gmatch("[%w_]+") do
+            n = n + 1
+            local value = (values[n] or ""):match("^%s*(.-)%s*$")
+            local path = value:match("^_G%.([%w_%.]+)") or value:match("^([%w_%.]+)")
+            local root = path and path:match("^[%w_]+")
+            if value:find("^_G%[") then
+                aliases[name] = "_G[...]"
+            elseif root and (BLIZZARD[root] or value:find("^_G%.") and not root:find("^Naowh"))
+                and not value:find("^[%w_%.]+%s*[%(:]") then
+                aliases[name] = path
+            else
+                aliases[name] = nil
+            end
         end
     end
+end
+
+do
+    local probe = {}
+    Aliases('local pick, weapon = Pick(a, "b, c"), _G.CharacterMainHandSlot', probe)
+    assert(probe.weapon == "CharacterMainHandSlot" and probe.pick == nil,
+        "a local list is split at its top-level commas only")
 end
 
 local function ProtectedCalls(lines, i, counts)
