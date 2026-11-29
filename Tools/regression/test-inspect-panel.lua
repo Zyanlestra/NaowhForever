@@ -359,6 +359,13 @@ for _, path in ipairs(panelFiles) do files[#files + 1] = path end
 Load(files, env)
 function ns.ContextMenu(owner, fn) menus[#menus + 1] = { owner = owner, fn = fn } end
 local IP = ns.InspectPanel
+local movers = {}
+local movable = ns.CharacterPanel.Movable
+ns.CharacterPanel.Movable = function(window, key, isOn)
+    local mover = movable(window, key, isOn)
+    movers[key] = mover
+    return mover
+end
 local Test = IP._TheirBiSTest
 ns.Shared.ForeverNew.items[101] = true
 
@@ -407,6 +414,12 @@ check("the window a pane wider, its tabs' frames kept on the left", frame.w == 3
     and env.InspectPaperDollFrame.points.BOTTOMRIGHT == frame and env.InspectPaperDollFrame.right == -233
     and env.InspectGuildFrame.right == -233)
 check("the inset keeps its width", frame.Inset.right == -6 - 233)
+local drag = movers.inspectPanelPosition
+check("the window dragged by its title bar while the panel is on", drag and drag.window == frame
+    and drag.isOn == IP.On and drag.strip.shown ~= false)
+S.Set("inspectPanel", false)
+check("not while it is off", drag.strip.shown == false)
+S.Set("inspectPanel", true)
 hooks.FrameTemplate_SetButtonBarHeight(frame, 26)
 check("and again when the game moves its bottom (the guild tab's button bar)", frame.Inset.right == -6 - 233)
 check("the game's art faded, never hidden", frame.NineSlice.alpha == 0 and frame.PortraitContainer.alpha == 0

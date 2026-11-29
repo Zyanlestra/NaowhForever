@@ -5,7 +5,8 @@ character panel, with a pane of ours on its right for the player you inspect. Bl
 window and everything it does: its slots' clicks and tooltips, ctrl-click to the dressing room,
 the Talents button, the Guild tab. Naowh fades its art (`SetAlpha`, never `Hide`), widens the
 window by the pane (its own frames keep their width on the left) and lays its own frames over
-it, from post-hooks only.
+it, from post-hooks only. Like the character panel, it moves by a drag on its title bar and is
+kept where you left it (`CP.Movable`, `CharacterPanel/Move.lua`).
 
 On by default (BiS List > Character > Inspect Panel), like the Character Panel, and nothing is hooked
 or built until the game loads its inspect window (`Blizzard_InspectUI`, on the first inspect).

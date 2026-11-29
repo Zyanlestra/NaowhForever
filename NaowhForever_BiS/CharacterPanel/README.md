@@ -30,6 +30,8 @@ CharacterPanel/
                        (CP.Restyler); the character panel's own (CP.PanelArt)
   Frame.lua            the frame both panels wear: our backdrop, title rule, logo and close cross,
                        the model's panel and the split (CP.Chrome, CP.ModelPanel, CP.Split)
+  Move.lua             both windows dragged by their title bar while the panel is on, each kept
+                       where you left it (CP.Movable, CP.ShowMover)
   Slots.lua            a slot's look over one of the game's slot buttons (CP.SlotOver)
   Score.lua            the Gear Score card: the score big, a bar to its share of the best, or
                        bare, centred with the best under the score (CP.ScoreCard)
@@ -101,6 +103,17 @@ the game's art comes back and ours hides.
 - A model's buttons are faded texture by texture: the game sets their frame's alpha itself on hover,
   never their art's. A frame covers their strip so they take no clicks; dragging the model turns it
   and the wheel zooms it.
+- Both windows move by a drag on their title bar (a strip of ours over it, the close button left
+  free) while their panel is on, in either skin. They are the game's panels, which its panel
+  manager puts back in their spot on every show and whenever another panel opens or closes, so
+  the spot you left (per account: `characterPanelPosition`, `inspectPanelPosition`) is put back
+  after `ShowUIPanel`, `HideUIPanel` and `UpdateUIPanelPositions`, as the Market keeps the auction
+  house where you left it. A window the game marks protected is neither dragged nor placed in
+  combat; neither is protected in Forever now. `SetUserPlaced(false)` keeps the game's layout
+  cache out of it. With the panel off nothing is placed, and the game's spot comes back on the
+  next open. The panel manager still counts a moved window in its own spot, so a panel opened
+  beside it (the spellbook) opens where it would beside the game's spot; taking the window out of
+  the panel manager would mean writing its secure layout attributes, so it is left in.
 - The stats' rows are styled as the game's list makes them (its scroll box's initialized-frame
   callback), the same on every reuse.
 - `FitLabel` keeps only a stat label's anchor points: FontString has no `GetWordWrap` to read back
@@ -164,3 +177,8 @@ the game's art comes back and ours hides.
 `lua Tools/regression/test-character-panel.lua`: off and hooking nothing by default, the art
 faded and each part painted when on, standing down for EllesmereUI, the art back when off, and
 no garbage from a slot's update.
+
+`lua Tools/regression/test-panel-move.lua`: both windows dragged by their title bar, nothing
+hooked until a panel asks, the spot kept per account and put back after the game places its
+panels, and nothing moved while the panel is off, the window hidden, or in combat on a protected
+window.

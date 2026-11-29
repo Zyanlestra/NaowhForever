@@ -16,6 +16,7 @@ local SIDE_TABS, SIDEBAR_TABS = 6, 3
 local TEXTURE = CP.C.TEXTURE
 local SIDE_TAB, SIDEBAR_TAB = "CharacterFrameModeTab", "PaperDollSidebarTab"
 local TEXT_BIS_LIST = ns.L(" BiS List")
+local POSITION = "characterPanelPosition"
 local TAB_RGB, HOVER_ALPHA = CP.C.TAB_RGB, CP.C.HOVER_ALPHA
 local MODEL_ART = { "BackgroundTopLeft", "BackgroundTopRight", "BackgroundBotLeft", "BackgroundBotRight",
     "BackgroundOverlay" }
@@ -127,6 +128,7 @@ end
 local function Install()
     installed = true
     Build()
+    chrome.mover = CP.Movable(CharacterFrame, POSITION, CP.On)
     if PaperDollFrame then PaperDollFrame:HookScript("OnShow", PaperDollShown) end
     local list = StatsList()
     if list and ScrollUtil and ScrollUtil.AddInitializedFrameCallback then
@@ -136,6 +138,7 @@ end
 
 local function ShowChrome(on)
     chrome:SetShown(on)
+    CP.ShowMover(chrome.mover, on)
     if chrome.cross then chrome.cross:SetShown(on) end
     if chrome.cover then chrome.cover:SetShown(on) end
 end

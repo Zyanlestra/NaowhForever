@@ -358,6 +358,13 @@ for _, path in ipairs(TocFiles("^NaowhForever_BiS/CharacterPanel/.*%.lua$")) do 
 check("the TOC loads the module's files", files[#files] == "NaowhForever_BiS/CharacterPanel/UI/SettingsPage.lua")
 Load(files, env)
 local CP = ns.CharacterPanel
+local movers = {}
+local movable = CP.Movable
+CP.Movable = function(window, key, isOn)
+    local mover = movable(window, key, isOn)
+    movers[key] = mover
+    return mover
+end
 ns.Shared.ForeverNew.items[101] = true   -- the head's item is new in Forever
 
 -------------------------------------------------------------------------------
@@ -389,6 +396,12 @@ S.Set("characterPanel", true)
 local head, chest, weapon, shirt = buttons[1], buttons[5], buttons[16], buttons[4]
 check("on: the game's slot update hooked; its slots' tooltips left alone", hooks.PaperDollItemSlotButton_Update ~= nil
     and head.hooks.OnEnter == nil)
+local drag = movers.characterPanelPosition
+check("the window dragged by its title bar while the panel is on", drag and drag.window == character
+    and drag.isOn == CP.On and drag.strip.shown ~= false)
+S.Set("characterPanel", false)
+check("not while it is off", drag.strip.shown == false)
+S.Set("characterPanel", true)
 check("the game's art faded, never hidden", head.normal.alpha == 0 and head.IconBorder.alpha == 0
     and head.BorderFrame.alpha == 0 and head.normal.shown ~= false)
 check("the icon cropped as the BiS List's", head.icon.crop == 0.08)

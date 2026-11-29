@@ -8,6 +8,7 @@
     <Script file="Worth.lua"/>
     <Script file="Restyler.lua"/>
     <Script file="Frame.lua"/>
+    <Script file="Move.lua"/>
     <Script file="Slots.lua"/>
     <Script file="Score.lua"/>
     <Script file="Badge.lua"/>

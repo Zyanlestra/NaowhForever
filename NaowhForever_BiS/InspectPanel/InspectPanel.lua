@@ -24,6 +24,7 @@ local HOVER_ALPHA = 0.5
 local NO_ITEM = IP.NO_ITEM
 local MODEL_BORDER = "InspectModelFrameBorder"
 local INSPECT_ADDON = "Blizzard_InspectUI"
+local POSITION = "inspectPanelPosition"
 local LOAD_SETTLE = 0.2
 local MODEL_BORDERS = { "TopLeft", "TopRight", "BottomLeft", "BottomRight", "Left", "Right", "Top", "Bottom",
     "Bottom2" }
@@ -44,7 +45,7 @@ IP.On = rival.On
 
 local game = CP.Restyler()
 local parts, applies = {}, {}
-local installed, built, loadHooked, widened, base, back, events, barHeight, readyGUID
+local installed, built, loadHooked, widened, base, back, events, barHeight, readyGUID, mover
 local waiting, settleQueued = false, false
 local tab, hasHistory = "player", false
 
@@ -252,6 +253,7 @@ local function Install()
     InspectFrame:HookScript("OnHide", Hidden)
     hooksecurefunc("FrameTemplate_SetButtonBarHeight", BarSet)
     Build()
+    mover = CP.Movable(InspectFrame, POSITION, IP.On)
 end
 
 local function Apply()
@@ -279,6 +281,7 @@ local function Apply()
     back:SetShown(on)
     if back.cross then back.cross:SetShown(on) end
     IP.pane:SetShown(on)
+    CP.ShowMover(mover, on)
     for i = 1, #applies do applies[i](on) end
     if on and InspectFrame:IsShown() then Shown() end
 end
