@@ -1218,8 +1218,7 @@ end
 --  Cost: counting over every dungeon, as the list and the page header do
 -------------------------------------------------------------------------------
 local function Measure(label, budget, fn)
-    -- Shared CI runners run these about 1.5x slower than a desktop, and vary.
-    if os.getenv("CI") then budget = budget * 2 end
+    local slack = dofile("Tools/regression/timing_slack.lua")
     fn()   -- warm up
     local runs = 200
     collectgarbage("collect")
@@ -1231,7 +1230,7 @@ local function Measure(label, budget, fn)
     local kb = (collectgarbage("count") - before) / runs
     collectgarbage("restart")
     print(("  %s: %.3f ms, %.3f KB"):format(label, ms, kb))
-    check(label .. " takes under " .. budget .. " ms", ms < budget)
+    check(label .. " takes under " .. budget .. " ms", ms < budget * slack)
     check(label .. " makes no garbage", kb < 0.01)
 end
 

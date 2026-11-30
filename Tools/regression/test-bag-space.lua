@@ -974,6 +974,7 @@ do
     end
     local t = Fixture({ bags = bags })
     local SCANS = 2000
+    local SLACK = dofile("Tools/regression/timing_slack.lua")
     for _ = 1, 50 do t.Fire("BAG_UPDATE_DELAYED") end   -- warm the pools
     collectgarbage("collect")
     collectgarbage("stop")
@@ -983,7 +984,7 @@ do
     collectgarbage("restart")
     print(("bag space: %d slots, %.3f ms and %.2f KB per scan and redraw")
         :format(96, elapsed * 1000 / SCANS, grown / SCANS))
-    Check("under 1 ms per scan", elapsed * 1000 / SCANS < 1, true)
+    Check("under 1 ms per scan", elapsed * 1000 / SCANS < 1 * SLACK, true)
     -- Pooled: once warm, a scan leaves nothing for the garbage collector.
     Check("no garbage per scan", grown / SCANS < 0.05, true)
 end

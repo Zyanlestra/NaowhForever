@@ -709,6 +709,7 @@ do  -- cost: every chat line and every group change go through this code
     for i = 1, 40 do members[i] = guidByUnit["raid" .. i] end
     s.group, s.raid = members, true
 
+    local SLACK = dofile("Tools/regression/timing_slack.lua")
     local function measure(runs, fn)
         collectgarbage("collect")
         collectgarbage("stop")
@@ -741,11 +742,11 @@ do  -- cost: every chat line and every group change go through this code
     print(string.format("unit tooltip:        %.5f ms, %.4f KB", tipMs, tipKB))
     print(string.format("40-man raid change:  %.5f ms, %.4f KB", scanMs, scanKB))
 
-    check("chat line without a badge: under 0.005 ms", plainMs < 0.005)
+    check("chat line without a badge: under 0.005 ms", plainMs < 0.005 * SLACK)
     check("chat line without a badge: no garbage", plainKB < 0.001)
-    check("chat line with a badge: under 0.01 ms", supMs < 0.01)
-    check("unit tooltip: under 0.005 ms, no garbage", tipMs < 0.005 and tipKB < 0.001)
-    check("40-man raid change: under 0.1 ms, no garbage", scanMs < 0.1 and scanKB < 0.001)
+    check("chat line with a badge: under 0.01 ms", supMs < 0.01 * SLACK)
+    check("unit tooltip: under 0.005 ms, no garbage", tipMs < 0.005 * SLACK and tipKB < 0.001)
+    check("40-man raid change: under 0.1 ms, no garbage", scanMs < 0.1 * SLACK and scanKB < 0.001)
 end
 
 do  -- the guild and community member list
@@ -780,6 +781,7 @@ do  -- the guild and community member list
     for i = 1, 20 do many[i] = i % 4 == 0 and "Player-1-DEV" or "Player-1-NOBODY" end
     local big = s.communities(many)
     s.onLoaded.Blizzard_Communities()
+    local SLACK = dofile("Tools/regression/timing_slack.lua")
     local runs = 500
     collectgarbage("collect")
     collectgarbage("stop")
@@ -791,7 +793,7 @@ do  -- the guild and community member list
     local kb = (collectgarbage("count") - before) / runs
     collectgarbage("restart")
     print(("  guild list, 20 rows filled: %.5f ms, %.4f KB"):format(ms, kb))
-    check("filling a screen of the guild list: under 0.05 ms", ms < 0.05)
+    check("filling a screen of the guild list: under 0.05 ms", ms < 0.05 * SLACK)
     check("and no garbage", kb < 0.01)
 end
 

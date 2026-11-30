@@ -728,6 +728,7 @@ check("a listed material's name loading redraws the shopping list once", calls.s
 --  3. What each path costs
 -------------------------------------------------------------------------------
 local RUNS = 200
+local SLACK = dofile("Tools/regression/timing_slack.lua")
 local function Cost(fn)
     for _ = 1, 3 do fn() end
     collectgarbage("collect")
@@ -747,7 +748,7 @@ local function Report(label, fn, maxMs, maxKb)
     print(("  %s: %.3f ms, %.2f KB a call; %.0f GetRecipeInfo, %.0f GetRecipeSchematic, %.0f "
         .. "GetContainerItemInfo a call"):format(label, ms, kb, (calls.GetRecipeInfo - info0) / runs,
         (calls.GetRecipeSchematic - schem0) / runs, (calls.GetContainerItemInfo - bag0) / runs))
-    check(label .. " takes under " .. maxMs .. " ms", ms < maxMs)
+    check(label .. " takes under " .. maxMs .. " ms", ms < maxMs * SLACK)
     check(label .. " makes under " .. maxKb .. " KB of garbage", kb < maxKb)
 end
 

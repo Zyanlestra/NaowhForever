@@ -24,6 +24,8 @@ local function Run(text, name, env)
     return chunk()
 end
 
+local SLACK = dofile("Tools/regression/timing_slack.lua")
+
 -- Average ms and KB of garbage per call, over RUNS calls after one warm-up, collector stopped.
 local function Cost(fn)
     collectgarbage("collect")
@@ -39,7 +41,7 @@ end
 
 local function Report(label, ms, kb, msBudget, kbBudget)
     print(("  %s: %.4f ms, %.3f KB"):format(label, ms, kb))
-    check(label .. " under " .. msBudget .. " ms", ms < msBudget)
+    check(label .. " under " .. msBudget .. " ms", ms < msBudget * SLACK)
     check(label .. " under " .. kbBudget .. " KB", kb < kbBudget)
 end
 
