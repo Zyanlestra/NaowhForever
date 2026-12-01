@@ -9,12 +9,12 @@ ns.Journal.AddDungeon("Kroldok", {
     entrance = { map = 2548, x = 37.5, y = 37.3 },
     wings = {
         { bosses = {
-            { npc = 258966, name = "Slavecrusher Grox", model = 141217, encounters = { 3450 }, loot = { 274997, 274995, 274996, 273101 }, chance = { 34, 34, 31, 0 } },
-            { npc = 258972, name = "Twilight Commander Zarmok", model = 141219, encounters = { 3452 }, loot = { 274999, 275000, 274998 }, chance = { 34, 32, 32 } },
-            { npc = 259281, name = "War Handler Ashka", model = 141443, encounters = { 3453 }, loot = { 275001, 275002, 275003 }, chance = { 37, 34, 29 } },
-            { npc = 258964, name = "Nar'gurk", model = 141215, encounters = { 3449 }, loot = { 275004, 275006, 275005 }, chance = { 36, 30, 25 } },
-            { npc = 258968, name = "Overlord Mugg", model = 141218, encounters = { 3451 }, loot = { 275010, 275007, 275008, 275009 }, chance = { 25, 25, 21, 21 } },
-            { npc = 262716, name = "Kroog", model = 17273, rare = true, loot = { 279863, 279857, 287013 }, chance = { 59, 41, 3 } },
+            { npc = 258966, name = "Slavecrusher Grox", model = 141217, encounters = { 3450 }, loot = { 274995, 274997, 274996, 273101 }, chance = { 35, 33, 31, 0 } },
+            { npc = 258972, name = "Twilight Commander Zarmok", model = 141219, encounters = { 3452 }, loot = { 275000, 274998, 274999 }, chance = { 34, 33, 31 } },
+            { npc = 259281, name = "War Handler Ashka", model = 141443, encounters = { 3453 }, loot = { 275001, 275002, 275003 }, chance = { 36, 34, 30 } },
+            { npc = 258964, name = "Nar'gurk", model = 141215, encounters = { 3449 }, loot = { 275004, 275006, 275005 }, chance = { 36, 27, 26 } },
+            { npc = 258968, name = "Overlord Mugg", model = 141218, encounters = { 3451 }, loot = { 275007, 275010, 275008, 275009 }, chance = { 24, 24, 22, 22 } },
+            { npc = 262716, name = "Kroog", model = 17273, rare = true, loot = { 279863, 279857, 287013 }, chance = { 52, 48, 1 } },
             { npc = 264773, name = "Bossman Toof", model = 14424, optional = true, loot = { 286430, 286429, 286428 }, chance = { 37, 32, 31 } },
             { npc = nil, name = "Trash", trash = true, loot = { 287013, 287008, 287014, 287012, 287010, 287007, 287009, 287011, 287015, 287016 } },
         } },

@@ -9,6 +9,7 @@ local COMBAT_SLOTS = { 16, 17, 18 }
 local FORM_SPELL = 4
 local RETURN, BEFORE = "gearReturn", "gearBefore"
 local SET_EQUIPPED = 4
+local LAND_TIME = 1
 local EQUIP_SLOT = "/equipslot [combat]%d %s"
 local TEXT_AFTER_COMBAT = ns.L("Gear set equips when combat ends.")
 local TEXT_AFTER_DEATH = ns.L("Gear set equips when you are alive again.")
@@ -28,7 +29,7 @@ local TEXT_FROM_BANK = ns.L("Took %d of %s's items out of your bank.")
 local OLD_ADDON = "NaowhForever_GearSets"
 local OLD_COPY = C_AddOns.DoesAddOnExist(OLD_ADDON) and C_AddOns.GetAddOnEnableState(OLD_ADDON) > 0
 
-local pending
+local pending, sent, landTimer
 local autoSet
 local drinking = false
 local free = {}
@@ -124,6 +125,30 @@ local function Dead()
     return UnitIsDeadOrGhost("player") and not UnitIsFeignDeath("player")
 end
 
+local function Store(name)
+    local account = ns.AccountSettings()
+    account[name] = account[name] or {}
+    return account[name], ns.CharKey(account[name])
+end
+
+local function Landed(target)
+    if type(target) == "number" then return IsWorn(target) end
+    for slot = FIRST_SLOT, LAST_SLOT do
+        if (target[slot] or nil) ~= GetInventoryItemLink("player", slot) then return false end
+    end
+    return true
+end
+
+local function KeepRefused()
+    local target = sent
+    sent = nil
+    if not target or pending or not InCombatLockdown() or Landed(target) then return end
+    pending = target
+    if autoSet then return end
+    local saved, key = Store(RETURN)
+    saved[key] = target
+end
+
 local function Equip(target, quiet)
     if not target then return end
     if type(target) == "number" and not C_EquipmentSet.GetEquipmentSetInfo(target) then return end
@@ -139,12 +164,9 @@ local function Equip(target, quiet)
     else
         C_EquipmentSet.UseEquipmentSet(target)
     end
-end
-
-local function Store(name)
-    local account = ns.AccountSettings()
-    account[name] = account[name] or {}
-    return account[name], ns.CharKey(account[name])
+    sent = target
+    if landTimer then landTimer:Cancel() end
+    landTimer = C_Timer.NewTimer(LAND_TIME, KeepRefused)
 end
 
 local function Wanted(key)
@@ -234,7 +256,7 @@ function G.FromBank(setID)
     ns.Print(TEXT_FROM_BANK:format(moved, name))
 end
 
-function G.Look(name, part)
+function G.GetLook(name, part)
     local look = S.Get("gearLooks")[name]
     return look and look[part]
 end

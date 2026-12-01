@@ -59,7 +59,7 @@ NaowhForever_Market/
   Upgrades.lua       the gear in your scans that would make you stronger than what you wear, at or under your price (Market.Upgrades)
   Worth.lua          what your bags would fetch, their most valuable items, and the best way to sell an item (Market.Worth)
   Bank.lua           what your bank held when you last had it open, kept for each character, and what it would fetch (Market.Bank)
-  Crafts.lua         your characters' known recipes priced at their best outlet, and what your bags make (Market.Crafts)
+  Crafts.lua         your characters' known recipes priced at their best outlet, what your bags make, and any recipe's cost (Market.Crafts)
   Runs.lua           your gathering runs, what each node yields on average, and the pools you fish from (Market.Runs)
   Farm.lua           zones ranked for your skills, a zone's spots priced, and its loop (Market.Farm)
   Data/
@@ -930,6 +930,16 @@ NaowhForever_Market/
   under the Auction line in Compact.
 - A bag tooltip is built again five times a second and a past day is one `match` over that day's string,
   so `History.Average` keeps its last answer, for that item and window, until the history changes.
+- Craft Costs (`tooltipCrafts`, off, under Tooltip Lines) prices any recipe in the game, not only the ones your
+  characters know: Professions' `RecipeData` names the item a recipe makes and the recipe item that teaches it,
+  and `RecipeReagents` its materials. A recipe item shows what it makes and sells for, by its best outlet, then
+  its materials and the profit for one craft. A crafted item nobody on the account makes shows Made by with its
+  profession and the same line; one a character knows keeps its own Made by line, in Detailed. Both styles show it.
+- Its materials are priced as Crafts' are, by Professions' `Shopping.BuyPrice`; one with no price leaves the
+  cost out and says so, rather than reading a profit from part of a craft. With neither the materials nor the
+  item priced there is no line. It needs Professions loaded, which holds the recipe data.
+- The index of recipe items and crafted items is built once, on the first hover with Craft Costs on, and each
+  hover prices one recipe into one reused table, since a bag tooltip is built again five times a second.
 
 ## Checking
 
@@ -1414,3 +1424,14 @@ Collect Mail, at a mailbox:
      Bought Auctions and Expired and Cancelled take only theirs; All Mail takes the rest.
 168. A C.O.D. mail stays. With full bags, Sold still takes gold, and Expired says items stayed in the mail.
 169. Click Stop, the Send tab, or close the mailbox, part way: it stops. No Lua error and no blocked action, in or out of combat.
+
+Craft Costs on tooltips:
+
+170. With Craft Costs off (the default), tooltips are as before. Turn it on and scan prices. Hover a pattern
+     nobody on the account knows (a Leatherworking pattern from a vendor): it shows the item it makes and what
+     it sells for, then Materials and the profit, green, or the loss, red. A recipe that makes more than one
+     names the count.
+171. Hover the item that pattern makes: Made by names Leatherworking, then the same Materials line. Hover an item
+     your character crafts: Made by names you, as before, with no second line.
+172. A pattern whose materials were not all scanned reads Materials not all scanned. An enchanting formula shows
+     only its materials. Switch to Compact: the lines follow the prices. No Lua error, in or out of combat.

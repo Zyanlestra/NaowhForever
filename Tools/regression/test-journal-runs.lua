@@ -1,5 +1,5 @@
 -- Run with Lua 5.1 from the repository root: the Dungeon Journal's runs (NaowhForever_DungeonJournal/Runs.lua,
--- on the real Kills.lua and Team.lua). A run starts at the door and keeps each boss's split, the gold, XP,
+-- on the real Kills.lua and Team.lua). A run starts at the door and keeps each boss's split, the gold, loot value, XP,
 -- deaths, trash and Need rolls; it is finished once every numbered boss of a wing is dead; bests and
 -- averages leave out the run asked about and reset runs; leaving and coming back adds the time outside;
 -- a new copy of the instance starts a new run; a boss of another dungeon on the same instance map (a
@@ -38,7 +38,7 @@ end
 local function Fixture(opts)
     opts = opts or {}
     local seen = { frames = {}, now = 1000, inside = false, account = {}, settings = {}, xp = 100, xpMax = 1000,
-        drops = {} }
+        drops = {}, auction = {}, vendor = {} }
     local values = { enabled = true, runPanel = opts.on ~= false }
     local listeners, applied, lootListeners = {}, {}, {}
     local S = {
@@ -67,7 +67,12 @@ local function Fixture(opts)
             local kind, _, server, _, zone = Split("-", guid)
             if kind ~= "Creature" then return end
             return server .. "-" .. zone, tonumber(zone)
-        end },
+        end, Items = { YourLoot = function(text)
+            if text == SECRET or not text:find("You receive loot: ", 1, true) then return end
+            local link, id = text:match("(|c[^|]*|Hitem:(%d+).-|h|r)")
+            return link, tonumber(id)
+        end } },
+        AuctionPrice = function(id) return seen.auction[id] end,
         Journal = {
             Settings = S,
             C = { SECONDS_PER_MINUTE = 60, ROUND_HALF = 0.5 },
@@ -120,6 +125,13 @@ local function Fixture(opts)
         GOLD_AMOUNT = "%d Gold", SILVER_AMOUNT = "%d Silver", COPPER_AMOUNT = "%d Copper",
         INSTANCE_RESET_SUCCESS = "%s has been reset.",
         Enum = { EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1 } },
+        C_Item = { GetItemInfo = function(link)
+            local id = tonumber(link:match("item:(%d+)"))
+            return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, seen.vendor[id]
+        end },
+        Item = { CreateFromItemLink = function()
+            return { ContinueOnItemLoad = function(_, fn) fn() end }
+        end },
         C_LootHistory = { GetSortedInfoForDrop = function(enc, key) return seen.drops[enc .. ":" .. key] end },
         strsplit = Split,
     }, { __index = _G })
@@ -209,6 +221,22 @@ Case("gold, XP, deaths and trash are counted; a boss and the same mob twice are 
     assert(run.copper == 10203 + 500, "both money lines, the secret one skipped")
     assert(run.xp == 300 + 600 + 50, "XP across a level up")
     assert(run.deaths == 1 and run.trash == 2, "one death, two trash")
+end)
+
+Case("loot value takes the higher of vendor and auction price, times the stack", function()
+    local w = Fixture()
+    w.Enter()
+    local function Link(id) return "|cff9d9d9d|Hitem:" .. id .. "::::::::|h[Item]|h|r" end
+    w.vendor[10], w.auction[10] = 25, 400
+    w.vendor[11], w.auction[11] = 300, 120
+    w.vendor[12] = 7
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(10) .. "x3.")
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(11) .. ".")
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(12) .. "x20.")
+    w.Fire("CHAT_MSG_LOOT", "Glyadin receives loot: " .. Link(10) .. ".")
+    w.Fire("CHAT_MSG_LOOT", "You receive loot: " .. Link(13) .. ".")
+    w.Fire("CHAT_MSG_LOOT", SECRET)
+    assert(w.Runs.Open().worth == 1200 + 300 + 140, "own loot only, best price each, stacks counted")
 end)
 
 Case("a finished run teaches the dungeon's trash count", function()

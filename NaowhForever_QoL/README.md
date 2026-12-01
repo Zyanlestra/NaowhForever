@@ -115,7 +115,9 @@ NaowhForever_QoL/
     GroupXP.lua         Group XP
     XPTicker.lua        XP per Hour (ns.ResetXPTicker)
     XPBarFX.lua         the XP Bar's effects and hover breakdown (ns.XPBarFX)
-    XPBar.lua           the XP Bar (ns.XPBarColor, ns.ResetXPBarSession, ns.ResetXPBarLayout)
+    XPBar.lua           the XP Bar (ns.XPBarColor, ns.ResetXPBarSession, ns.ResetXPBarLayout), its look
+                        (ns.XPBarLook) and the fade of Blizzard's bars (ns.HideBlizzardBar)
+    RepBar.lua          the Reputation Bar: your watched faction drawn with ns.XPBarLook
     WatchList.lua       Watch List: the reputations, currencies and items you pick, in a small window
   Loot/
     LootCard.lua        the one card on Loot & Items that Looting, Vendors, Auction Prices and Mail & Alts join
@@ -1182,11 +1184,18 @@ NaowhForever_QoL/
   their remaining durability, with the result labelled Vendor est. Rank Quantity keeps Batch
   (stack) as its default and can rank by one item instead. Keep Items Worth More Than always checks
   the whole stack, even when the list ranks individual items.
+- Reagent Bag When Full starts off. When both the ordinary bags and reagent bag are full, and the
+  selected incoming item is available and marked `isCraftingReagent` by `C_Item.GetItemInfo`,
+  it adds eligible reagents from the reagent bag to the same cheapest-first list. All Items still
+  requires those reagent-bag conditions. The second click checks free slots and both reagent
+  classifications again before picking up the item.
 - Every quality, including poor and common, asks for a second click on that same button. The
   first click prepares the delete and the button names that item ("Click again to destroy"
   plus its link). That confirmation is for that slot, item, stack size and link, against the loot
   shown, on that button. A different item, paging either card, a stack or link that changed, or
-  the other button (Destroy Anyway after Destroy, or the reverse) clears it. The
+  the other button (Destroy Anyway after Destroy, or the reverse) clears it. Locked loot cannot
+  be confirmed, even with Destroy Anyway. After a delete the retry checks the original loot's
+  slot, item link and quantity again. The
   second click is the one the game accepts: on this
   client `DeleteCursorItem` only runs from that hardware click, and a later confirm button cannot
   run it. If the game still opens its own delete window, it is left for the player and never
@@ -1891,10 +1900,11 @@ NaowhForever_QoL/
 - The quest XP scan runs after every QUEST_LOG_UPDATE, which fires on most kills and loots while questing, so it reads each quest by ID (`C_QuestLog.GetQuestIDForLogIndex`, nothing for headers), not `C_QuestLog.GetInfo`, which builds a new table per log entry: about 33 KB of garbage per scan with a 25-entry log. `GetInfo` is read once per quest only for `isHidden`, which never changes for a quest, and kept in `hiddenQuests`.
 - `SLOTS` is in reading order, which is also the order that keeps a text shown twice: the first keeps it. Each text shows in one spot at most, inside the bar and around it alike, the level's three forms counting as one; picking one for a spot clears whichever spot had it.
 - `OLD_TEXTS` are the switches the spots replaced, with their old defaults (Played and Leveling on, Session and Completed off). A profile that changed them gets the same texts in the spots, once; with both Completed Quests and Rested on there is one spot left, so Rested is dropped.
-- Blizzard's experience bar is faded with SetAlpha, never hidden or unregistered: Edit Mode stacks the bottom action bars on these containers, and a Show/Hide from addon code taints that layout, so the next re-layout in combat (the pet or stance bar changing) is blocked. Retail-engine clients keep XP in the status tracking containers, older ones in MainMenuExpBar. Only the container showing XP fades: at max level the same container carries the watched reputation.
+- Blizzard's experience bar is faded with SetAlpha, never hidden or unregistered: Edit Mode stacks the bottom action bars on these containers, and a Show/Hide from addon code taints that layout, so the next re-layout in combat (the pet or stance bar changing) is blocked. Retail-engine clients keep XP in the status tracking containers, older ones in MainMenuExpBar. Each container fades only while it shows a bar that is replaced (`ns.HideBlizzardBar`): the XP Bar replaces experience, the Reputation Bar reputation, and at max level the experience container carries the watched reputation.
 - The container swaps bars without hiding when XP comes back on at max level (the ApplyPendingBarToShow hook), and its own fade-in animation runs after those hooks and ends at full alpha, which is how the bar came back after a /reload. Animations do not go through SetAlpha, so an OnUpdate hook catches it, only while it is shown and only once its alpha has crept back up.
 - The texts are measured and placed only when one of them, or the bar, changed. `TEXT_GAP` sits between two texts in a row and `SLOT_FONT_MIN` is the smallest they shrink to before they cut off; a text is measured with a pixel spare so rounding never cuts it. Side texts start at the bar's ends; the middle one is centred while it has room and slides away from a long side text when not; when a row does not fit even at its smallest, it is split evenly and long texts cut off. The rows above and below shrink only as far as their own texts need; the texts beside the bar keep the full size. The texts inside follow the bar's height (`INSIDE_SHARE`).
 - Rested runs from the end of your XP, like Blizzard's, the full height of the bar and over the incomplete quests, so a bar full of quest XP cannot push it off the end; at least `RESTED_MIN_W` (3 px), so a sliver of rest still reads.
+- Hunter Pet XP and the Pet XP text read `GetPetExperience` only while `HasPetUI` says the pet is a hunter's: other pets have no experience. A pet at max level (`GetMaxLevelForPlayerExpansion`) has nothing left to earn, so the line and the text go; so does a pet that reports nothing to go. The text shows at max level too, since a max-level hunter levelling a new pet is the case it is for. The line is `Pet.LINE` (3 px) along the bottom of the bar over a strip of the background color, so it reads apart from the fill. UNIT_PET_EXPERIENCE and UNIT_PET are registered only while the line or the text is in use, and the bar's one-second clock catches anything they miss. Its numbers and functions share the `Pet` table because XPBar.lua is at Lua 5.1's 200-local cap.
 - In a battleground or an arena (`PVP_INSTANCES`, from IsInInstance) the bar hides, like Blizzard's stays faded: the instance type only changes behind a loading screen, so it is read on PLAYER_ENTERING_WORLD and when the bar turns on, never per update. The HUD Editor still shows it there, to place it.
 - The bar takes clicks only while Ctrl is down, for its reset click; otherwise a click or a camera drag that starts over it goes through to the world. It follows the mouse without taking clicks (SetMouseMotionEnabled) while Show Texts On Mouseover or Hover Breakdown is on; its hover area then reaches the texts around it (SetHitRectInsets), so moving onto a text keeps them up.
 - Leveling Pace is Time to Level and XP/h in one text. Time to Level, XP/h and Leveling Pace stay blank until XP comes in this session, never `--` or `0`.

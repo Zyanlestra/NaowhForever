@@ -12,7 +12,7 @@ local function Fixture()
     local g = {
         combat = false, secret = false, mounted = false, resting = false, drinking = false, dead = false,
         feign = false, instance = "none", form = 0, worn = {}, bags = {}, equipped = nil, used = {}, equips = {},
-        takenOff = {}, printed = {}, account = {},
+        takenOff = {}, printed = {}, account = {}, timers = {},
         bank = {}, bankOpen = false, used_bank = {}, helm = nil, cloak = nil,
         settings = { gearLooks = {}, gearSets = true, gearMounted = "", gearResting = "", gearDrinking = "", gearDungeon = "",
             gearRaid = "", gearBattleground = "", gearForms = {}, gearCombatWeapons = false, gearClickOff = false },
@@ -46,6 +46,7 @@ local function Fixture()
             GetEquipmentSetID = function(name) return SETS[name] end,
             UseEquipmentSet = function(id)
                 assert(not g.combat, "a set equipped in combat")
+                if g.refuse then return end
                 g.used[#g.used + 1] = id
                 g.equipped = id
             end,
@@ -81,10 +82,16 @@ local function Fixture()
             GetItemCount = function(item) return g.bags[item] and 1 or 0 end,
             EquipItemByName = function(item, slot)
                 assert(not g.combat or slot >= 16, "armor equipped in combat")
+                if g.refuse then return end
                 g.equips[#g.equips + 1] = { item, slot }
                 g.worn[slot] = item
             end,
         },
+        C_Timer = { NewTimer = function(_, fn)
+            local timer = { fn = fn, Cancel = function(self) self.fn = nil end }
+            g.timers[#g.timers + 1] = timer
+            return timer
+        end },
         InCombatLockdown = function() return g.combat end,
         UnitIsDeadOrGhost = function() return g.dead end,
         UnitIsFeignDeath = function() return g.feign end,
@@ -345,7 +352,7 @@ do
     check("Hide on the helm hides it, the cloak still left alone", g.helm == false and g.cloak == nil)
     g.G.SetLook("Raid", "cloak", true)
     g.G.SetLook("Raid", "helm", nil)
-    check("Leave As It Is clears just that part", g.G.Look("Raid", "helm") == nil and g.G.Look("Raid", "cloak") == true)
+    check("Leave As It Is clears just that part", g.G.GetLook("Raid", "helm") == nil and g.G.GetLook("Raid", "cloak") == true)
     g.G.SetLook("Raid", "cloak", nil)
     check("and the set's entry goes once both are left", g.settings.gearLooks.Raid == nil)
 end
@@ -363,6 +370,88 @@ do
     g.G.AutoSwap()
     g.G.EquipPending()
     check("once it is back on nothing is left to put back", g.equipped == SETS.Main and Saved(g) == nil)
+end
+
+local function RunTimers(g)
+    local timers = g.timers
+    g.timers = {}
+    for _, timer in ipairs(timers) do
+        if timer.fn then timer.fn() end
+    end
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted = "Mount"
+    g.equipped = SETS.Main
+    g.mounted = true
+    g.G.AutoSwap()
+    RunTimers(g)
+    g.mounted, g.refuse = false, true
+    g.G.AutoSwap()
+    check("a swap the server refuses leaves the mount set on", g.equipped == SETS.Mount and Saved(g) == nil)
+    g.combat = true
+    RunTimers(g)
+    check("in combat a moment later, what goes back is kept again", Saved(g) == SETS.Main)
+    g.combat, g.refuse = false, false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("and goes on when the fight ends", g.equipped == SETS.Main and Saved(g) == nil)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted = "Mount"
+    g.worn = { [13] = "trinket" }
+    g.bags = { trinket = true }
+    g.mounted = true
+    g.G.AutoSwap()
+    RunTimers(g)
+    g.worn[13] = "carrot"
+    g.mounted, g.refuse = false, true
+    g.G.AutoSwap()
+    g.combat = true
+    RunTimers(g)
+    g.combat, g.refuse = false, false
+    g.G.AutoSwap()
+    g.G.EquipPending()
+    check("refused with no set worn: the items go back after the fight", g.worn[13] == "trinket" and Saved(g) == nil)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted = "Mount"
+    g.equipped = SETS.Main
+    g.mounted = true
+    g.G.AutoSwap()
+    g.mounted = false
+    g.G.AutoSwap()
+    g.combat = true
+    RunTimers(g)
+    g.combat = false
+    g.G.EquipPending()
+    check("a swap that went on is not sent again after the fight", #g.used == 2 and Saved(g) == nil)
+    g.refuse = true
+    g.G.EquipByHand(SETS.Town)
+    RunTimers(g)
+    g.refuse = false
+    g.G.EquipPending()
+    check("refused out of combat: nothing waits", #g.used == 2)
+end
+
+do
+    local g = Fixture()
+    g.settings.gearMounted = "Mount"
+    g.equipped = SETS.Main
+    g.mounted = true
+    g.G.AutoSwap()
+    local mountCheck = g.timers[1]
+    g.mounted, g.refuse = false, true
+    g.G.AutoSwap()
+    check("a newer swap calls off the check of the one before it", mountCheck.fn == nil)
+    g.combat = true
+    RunTimers(g)
+    check("so a quick dismount the server refused still waits", Saved(g) == SETS.Main)
 end
 
 print(("PASS gear swaps: %d checks"):format(checks))

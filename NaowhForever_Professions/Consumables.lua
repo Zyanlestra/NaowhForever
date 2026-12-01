@@ -1,4 +1,4 @@
--- Consumables.lua: the consumables that suit you, by class, mana and level, each kind's best for your level marked (P.Consumables).
+-- Consumables.lua: the consumables that suit you, by class, mana and level, each kind's best for your level marked, and every enchant by the gear it goes on (P.Consumables).
 local ns = _G.NaowhForever
 
 local P = ns.Professions
@@ -10,6 +10,11 @@ local MANA = "mana"
 local NO_STAT = ""
 local SEP = ":"
 local EMPTY = {}
+local ENCHANTING = 333
+local SLOT_CLASS, SLOT_INV, SLOT_SUBCLASS = 1, 2, 3
+local WEAPON_CLASS = 2
+local WEAPON, TWO_HAND, SHIELD = "weapon", "twohand", 14
+local ENCHANT_SLOTS = { WEAPON, TWO_HAND, 5, 16, 9, 10, 8, SHIELD, 23, 2 }
 
 local levels = {}
 local best, soonest, lowest, highest = {}, {}, {}, {}
@@ -143,6 +148,51 @@ function Consumables.Pick(level, class, mine, mana)
     for _, group in ipairs(D.GROUPS) do n = Collect(group, level, stats, mine, mana, n) end
     for i = n + 1, #groups do groups[i] = nil end
     return groups
+end
+
+local function SlotKey(slot)
+    if slot[SLOT_CLASS] == WEAPON_CLASS then
+        -- One-handed axes are subclass 0: a weapon enchant without them is for two-handers only.
+        return slot[SLOT_SUBCLASS] % 2 == 0 and TWO_HAND or WEAPON
+    end
+    local inv = slot[SLOT_INV]
+    if inv == 0 then return SHIELD end
+    local n = 0
+    while inv % 2 == 0 do
+        inv = inv / 2
+        n = n + 1
+    end
+    return n
+end
+
+local function ByEnchantSkill(a, b)
+    if a.skill ~= b.skill then return a.skill > b.skill end
+    return a.name < b.name
+end
+
+function Consumables.Enchants()
+    local skills = {}
+    for _, r in ipairs(ns.RecipeData[ENCHANTING].recipes) do skills[r.spell] = r.skill end
+    local bySlot = {}
+    for spell, slot in pairs(P.EnchantSlots) do
+        local mats, name = P.RecipeReagents[spell], C_Spell.GetSpellName(spell)
+        if mats and name and skills[spell] then
+            local need = {}
+            for i = 1, #mats, 2 do need[mats[i]] = mats[i + 1] end
+            local key = SlotKey(slot)
+            bySlot[key] = bySlot[key] or {}
+            table.insert(bySlot[key], { spell = spell, name = name, skill = skills[spell],
+                icon = C_Spell.GetSpellTexture(spell), need = need })
+        end
+    end
+    local out = {}
+    for _, key in ipairs(ENCHANT_SLOTS) do
+        if bySlot[key] then
+            table.sort(bySlot[key], ByEnchantSkill)
+            out[#out + 1] = { key = key, rows = bySlot[key] }
+        end
+    end
+    return out
 end
 
 function Consumables.IDs()

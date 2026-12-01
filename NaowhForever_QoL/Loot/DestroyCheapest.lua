@@ -10,6 +10,7 @@ local D = {}
 ns.DestroyCheapest = D
 
 local PLAIN = ns.QoLConstants.PLAIN_BAG
+local REAGENT_BAG_INDEX = Enum.BagIndex and Enum.BagIndex.ReagentBag
 local TRANSFER_FRAMES = {
     "BankFrame", "EUI_BankFrame", "MailFrame", "TradeFrame",
     "MerchantFrame", "GuildBankFrame", "QuestFrame",
@@ -31,6 +32,7 @@ D.TEXT = {
     COMBAT = ns.L("leave combat, then destroy it."),
     DESTROYED = ns.L("destroyed %s (%s)."),
     LOOT_AGAIN = ns.L("made room. Loot it again."),
+    LOOT_UNAVAILABLE = ns.L("The incoming item is unavailable."),
     LOOT_COMBAT = ns.L("made room. Loot it again once combat ends."),
     ROOM = ns.L("made room."),
     AGAIN = ns.L("Loot it again after making room."),
@@ -76,8 +78,17 @@ function D.On()
 end
 
 function D.IsPlain(bag)
+    if bag == REAGENT_BAG_INDEX then return false end
     local _, family = GetContainerNumFreeSlots(bag)
     return family == nil or family == PLAIN
+end
+
+function D.ReagentBagIndex()
+    return REAGENT_BAG_INDEX
+end
+
+function D.ReagentFree()
+    return GetContainerNumFreeSlots(REAGENT_BAG_INDEX)
 end
 
 function D.PlainFree()

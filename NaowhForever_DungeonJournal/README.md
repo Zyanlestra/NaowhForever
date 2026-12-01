@@ -991,6 +991,8 @@ in the pull request it opens.
 - Loot is read from the game's own "You receive loot" line; its text can be secret in an
   encounter, and that item is not kept. The rolls may come just before the line or just after
   it (`LATE`, 120 seconds). Anything no boss there drops is kept only at Uncommon or better.
+  An item's rolls are kept only when the game says you won it (`winner.isSelf`), so the Run Panel
+  takes the winner as you and does not match names: "Need won" or nothing.
   A new instance always comes with a loading screen, so loot is listened for only from one
   inside a dungeon the Journal lists.
 - Quest share asks are rate-limited against flooding: a member's asks past `ASK_LIMIT` (4) in

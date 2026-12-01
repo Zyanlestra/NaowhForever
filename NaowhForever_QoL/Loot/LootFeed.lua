@@ -30,6 +30,7 @@ local COPPER_PER_SILVER, COPPER_PER_GOLD = 100, 10000
 local SEPARATE_FROM = 1000
 local HOUR = ns.QoLConstants.SECONDS_PER_HOUR
 local MIN_HOURS = 1 / 60
+local GPH_TICK = 5
 local APPEAR_TIME, FADE_TIME = 0.15, 0.4
 local LOOT_STEP, LOOT_GRACE = 0.05, 1
 local SHRUNK = 0.001
@@ -45,8 +46,14 @@ local TEXT_QUEST = ns.L("Quest Complete")
 local TEXT_QUEST_XP = ns.L(" XP|r")
 local TEXT_REP = ns.L(" Rep|r")
 local TEXT_MOVER = "Loot Feed"
+local TEXT_GPH = ns.L("Gold per Hour")
+local TEXT_GPH_NONE = "--"
+local TEXT_GPH_SESSION = ns.L("%s in %s this session.")
+local TEXT_GPH_RESET = ns.L("Ctrl+Right-click to start again.")
+local TEXT_GPH_MOVER = "Gold per Hour"
 
 local feed, gph, unlocked
+local box, boxClock
 local rows, pool = {}, {}
 local coinRow
 local sessionStart, sessionValue = nil, 0
@@ -258,14 +265,43 @@ local function PerHour()
     return math.floor(sessionValue / math.max(hours, MIN_HOURS))
 end
 
+local function StopBoxClock()
+    if boxClock then
+        boxClock:Cancel()
+        boxClock = nil
+    end
+end
+
+local function OnBoxEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText(TEXT_GPH)
+    if sessionStart then
+        GameTooltip:AddLine(TEXT_GPH_SESSION:format(C_CurrencyInfo.GetCoinTextureString(sessionValue),
+            SecondsToTime(GetTime() - sessionStart)), HIGHLIGHT_FONT_COLOR:GetRGB())
+    end
+    GameTooltip:AddLine(TEXT_GPH_RESET, GRAY_FONT_COLOR:GetRGB())
+    GameTooltip:Show()
+end
+
+local function ShowRate()
+    if not (box and box:IsShown()) then return end
+    local per = sessionStart and PerHour() or 0
+    Look.Fill(box, COIN_ICON, TEXT_GPH, per == 0 and TEXT_GPH_NONE or nil, nil, per)
+    if GameTooltip:IsOwned(box) then OnBoxEnter(box) end
+    if sessionStart and not boxClock then boxClock = C_Timer.NewTicker(GPH_TICK, ShowRate) end
+end
+
 local function AddSessionValue(copper)
     if not sessionStart then sessionStart = GetTime() end
     sessionValue = sessionValue + copper
+    ShowRate()
 end
 
 function ns.ResetLootFeedSession()
     sessionStart, sessionValue = nil, 0
     if gph then gph:Hide() end
+    StopBoxClock()
+    ShowRate()
 end
 
 local function UnitPrice(link, vendor)
@@ -611,8 +647,43 @@ local function CreateFeed()
     PlaceFeed()
 end
 
+local function OnBoxMouseUp(_, button)
+    if button == "RightButton" and IsControlKeyDown() then ns.ResetLootFeedSession() end
+end
+
+local function CreateBox()
+    box = Look.NewRow(UIParent)
+    box:SetMovable(true)
+    box:SetClampedToScreen(true)
+    box:EnableMouse(true)
+    box:SetScript("OnEnter", OnBoxEnter)
+    box:SetScript("OnLeave", OnRowLeave)
+    box:SetScript("OnMouseUp", OnBoxMouseUp)
+    box.mover = ns.UI.AttachMover(box, TEXT_GPH_MOVER, function(pos) S.Set("lootFeedGPHPos", pos) end, "QoL/Loot & Items", "QoL/Loot & Items:lootFeed")
+end
+
+local function ApplyBox()
+    if not (On() and S.Get("lootFeedGPHBox")) then
+        StopBoxClock()
+        if box then
+            box:Hide()
+            box.mover:Hide()
+        end
+        return
+    end
+    if not box then CreateBox() end
+    local pos = S.Get("lootFeedGPHPos")
+    box:ClearAllPoints()
+    box:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    Look.StyleRow(box)
+    box:Show()
+    box.mover:SetShown(unlocked == true)
+    ShowRate()
+end
+
 local function Apply()
     ApplyLootWindow()
+    ApplyBox()
     if not On() then
         events:UnregisterAllEvents()
         if feed then
@@ -635,7 +706,7 @@ events:SetScript("OnEvent", OnEvent)
 
 hooksecurefunc(S, "Set", function(key)
     if key == "enabled" or key == "hideLootWindow" or key == "fastLoot"
-        or (key:find("^lootFeed") and key ~= "lootFeedPos") then
+        or (key:find("^lootFeed") and key ~= "lootFeedPos" and key ~= "lootFeedGPHPos") then
         Apply()
     end
 end)
@@ -651,6 +722,7 @@ end)
 hooksecurefunc(ns, "HideUnlockMode", function()
     unlocked = false
     if feed then feed.mover:Hide() end
+    if box then box.mover:Hide() end
 end)
 
 local boot = CreateFrame("Frame")

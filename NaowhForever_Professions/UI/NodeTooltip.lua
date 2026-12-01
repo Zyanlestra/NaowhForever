@@ -18,6 +18,30 @@ local RECHECK = 0.1
 local ROTATE_CVAR = "rotateMinimap"
 local KEY = "%d:%d:%d:%d:%s"
 local KEY_PER_YARD = 2
+-- These ores spawn on the same spots as other ores, and Glimmer often stores such a spot under only one
+-- of them, so the spot cannot tell which one is up.
+local SHARED = {
+    ["Tin Vein"] = true,
+    ["Incendicite Mineral Vein"] = true,
+    ["Silver Vein"] = true,
+    ["Ooze Covered Silver Vein"] = true,
+    ["Iron Deposit"] = true,
+    ["Cold Iron Deposit"] = true,
+    ["Gold Vein"] = true,
+    ["Ooze Covered Gold Vein"] = true,
+    ["Mithril Deposit"] = true,
+    ["Ooze Covered Mithril Deposit"] = true,
+    ["Truesilver Deposit"] = true,
+    ["Ooze Covered Truesilver Deposit"] = true,
+    ["Dark Iron Deposit"] = true,
+    ["Small Thorium Vein"] = true,
+    ["Ooze Covered Thorium Vein"] = true,
+    ["Starsilver Vein"] = true,
+    ["Rich Thorium Vein"] = true,
+    ["Ooze Covered Rich Thorium Vein"] = true,
+    ["Small Obsidian Chunk"] = true,
+    ["Large Obsidian Chunk"] = true,
+}
 
 local events, hooked
 local found, said, hits = {}, {}, {}
@@ -135,7 +159,7 @@ local function Lookup()
             found[#found + 1] = hit.node
         end
     end
-    if #found > 1 then wipe(found) end
+    if #found > 1 or SHARED[found[1][3]] then wipe(found) end
 end
 
 local function AddNeed(tooltip, node)

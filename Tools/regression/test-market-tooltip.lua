@@ -202,6 +202,34 @@ ns.Market.Sales.Note(901, CLOTH, 20, 2000)
 Check("your last sale reads its price for one, the sale's amount over its quantity",
     Hover(CLOTH, 1):find("You sold 20 | 100c each, ", 1, true) ~= nil)
 
+local PATTERN, CAP, CAP_SPELL, LINEN, LEATHERWORKING = 9001, 9002, 9003, 2589, 165
+local buy = { [LINEN] = 20 }
+ns.RecipeData = { [LEATHERWORKING] = { skillSpell = 2108, recipes = { { spell = CAP_SPELL, item = CAP, recipe = PATTERN } } } }
+ns.Professions.RecipeReagents = { [CAP_SPELL] = { LINEN, 3, made = 2 } }
+ns.Professions.Shopping = { Makes = function() return {} end, MakesOf = function() end,
+    BuyPrice = function(item) return buy[item] end, VendorPrice = function() end }
+env.C_TradeSkillUI = { GetProfessionInfoBySkillLineID = function() end }
+env.C_Spell = { GetSpellName = function(id) return id == 2108 and "Leatherworking" or nil end }
+t.scan[CAP] = 200
+ns.Market.Crafts.Changed()
+Check("craft costs stay off the tooltip until Craft Costs is on", S.Get("tooltipCrafts") == false
+    and Hover(PATTERN) == "")
+S.Set("tooltipCrafts", true)
+Check("on, a recipe item shows what it makes and sells for, then its materials and the profit",
+    Hover(PATTERN) == "The Market\nItem 9002 x2 | 380c\nMaterials 60c | profit 320c")
+Check("an item nobody on the account makes names its profession, under its own price",
+    Hover(CAP) == "The Market\nMade by | Leatherworking\nMaterials 60c | profit 320c")
+buy[LINEN] = nil
+Check("a material with no price says so", Hover(PATTERN) == "The Market\nItem 9002 x2 | 380c\nMaterials not all scanned | ")
+buy[LINEN] = 200
+local _, lossTip = Hover(CAP)
+Check("a loss reads as one", lossTip.lines[3] == "Materials 600c | loss 220c")
+buy[LINEN] = 20
+S.Set("tooltipStyle", "compact")
+Check("Compact adds them under its prices", Hover(CAP) == "Auction | 200c\nMade by | Leatherworking\nMaterials 60c | profit 320c")
+S.Set("tooltipStyle", "detailed")
+S.Set("tooltipCrafts", false)
+
 S.Set("tooltipStyle", "compact")
 S.Set("tooltip", false)
 Check("Tooltip Lines off: nothing drawn, the price left to Auction Prices", Hover(CLOTH, 1) == ""

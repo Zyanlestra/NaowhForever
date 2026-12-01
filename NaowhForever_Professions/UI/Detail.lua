@@ -359,6 +359,7 @@ local function BuildCraftControls(d)
     local create = ns.Button(d, TEXT_CREATE, CREATE_W, Style.BUTTON_H, OnCreate)
     create:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
     CancelForm.Cover(create, OnCreate)
+    P.CreateKey.Build(create, OnCreate)
     win.create = create
     local qty = Widgets.QtyBox(d)
     win.qty = qty

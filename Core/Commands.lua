@@ -102,6 +102,7 @@ _G["BINDING_NAME_CLICK NaowhForeverFoodBarDrink:LeftButton"] = ns.L("Use Best Dr
 _G["BINDING_NAME_CLICK NaowhForeverTrinket1:LeftButton"] = ns.L("Trinket 1")
 _G["BINDING_NAME_CLICK NaowhForeverTrinket2:LeftButton"] = ns.L("Trinket 2")
 _G["BINDING_NAME_CLICK NaowhForeverDisenchantAll:LeftButton"] = ns.L("Disenchant Next Item")
+_G["BINDING_NAME_CLICK NaowhForeverCreate:LeftButton"] = ns.L("Create Selected Recipe")
 _G["BINDING_NAME_CLICK NaowhForeverFish:LeftButton"] = ns.L("One-Key Fishing")
 BINDING_NAME_NAOWHFOREVER_FISHING_GEAR = ns.L("Put Fishing Gear Back")
 BINDING_NAME_NAOWHFOREVER_MARKET_CANCEL = ns.L("Cancel Next Undercut Auction")

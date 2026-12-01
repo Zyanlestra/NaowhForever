@@ -126,6 +126,37 @@ Check("otherwise the outlet that pays most wins", outlet == "disenchant" and bes
 outlet, best = Outlet(5, nil, 0)
 Check("a vendor price of nothing is no outlet", outlet == "sell" and best == 5 and Outlet(nil, nil, 0) == nil)
 
+local PATTERN, CAP, CAP_SPELL, FORMULA, FORMULA_SPELL, LEATHERWORKING = 9001, 9002, 9003, 9004, 9005, 165
+Check("without the recipe data no recipe is priced", Cr.Teaches(PATTERN) == nil and Cr.Cost(CAP) == nil)
+t.ns.RecipeData = { [LEATHERWORKING] = { skillSpell = 2108, recipes = {
+    { spell = CAP_SPELL, item = CAP, recipe = PATTERN },
+    { spell = FORMULA_SPELL, recipe = FORMULA },
+    { spell = 9006, item = SHIRT },
+} } }
+t.ns.Professions.RecipeReagents = { [CAP_SPELL] = { LINEN, 3, THREAD, 1, made = 2 }, [FORMULA_SPELL] = { THREAD, 2 } }
+t.scan[CAP] = 200
+Cr.Changed()
+local quote = Cr.Teaches(PATTERN)
+Check("a recipe item prices what it teaches: materials bought, every item it makes sold after the cut",
+    quote.output == CAP and quote.prof == LEATHERWORKING and quote.skill == 2108 and quote.made == 2 and quote.cost == 3 * 20 + 10
+    and quote.outlet == "sell" and quote.sale == 2 * 190 and quote.profit == 380 - 70)
+quote = Cr.Cost(CAP)
+Check("and the item it makes is priced the same, known by nobody", quote.recipe == CAP_SPELL and quote.profit == 310)
+quote = Cr.Teaches(FORMULA)
+Check("a recipe that makes no item has only its materials", quote.cost == 20 and quote.sale == nil
+    and quote.profit == nil)
+Check("an item no recipe makes or teaches has nothing", Cr.Teaches(LINEN) == nil and Cr.Cost(LINEN) == nil)
+Check("a recipe with no reagents listed is left out", Cr.Cost(SHIRT) == nil)
+buy[LINEN] = nil
+quote = Cr.Teaches(PATTERN)
+Check("a material with no price leaves the sale but no cost or profit", quote.sale == 380 and quote.cost == nil
+    and quote.profit == nil)
+t.scan[CAP] = nil
+Cr.Changed()
+Check("with neither priced there is nothing", Cr.Teaches(PATTERN) == nil)
+buy[LINEN], t.scan[CAP] = 20, 200
+Cr.Changed()
+
 -- Level 20 Uncommon armor: 75% 2-3 Strange Dust, 20% 1-2 Greater Magic Essence, 5% a Small Glimmering Shard.
 local DUST, ESSENCE, SHARD = 10940, 10939, 10978
 local GLOVES, CLOAK, GREEN_SHIRT, STEW = 7001, 7002, 7003, 7004

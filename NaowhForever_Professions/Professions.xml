@@ -50,6 +50,7 @@
     <Script file="UI\BuyRow.lua"/>
     <Script file="UI\OrderPanel.lua"/>
     <Script file="UI\CancelForm.lua"/>
+    <Script file="UI\CreateKey.lua"/>
     <Script file="UI\EnchantSlot.lua"/>
     <Script file="UI\Detail.lua"/>
     <Script file="UI\Learn.lua"/>

@@ -37,6 +37,10 @@ NaowhForever_Combat/GearSets/
   line (`ItemBar.ONE_LINE`); Right is the way they always grew.
 - Armor cannot change in combat, so a set asked for then waits for the fight to end
   (`G.EquipPending` on `PLAYER_REGEN_ENABLED`). Only the last set asked for waits.
+- The server can have you in combat before the client hears of it (a mob's aggro as you ride into a cave),
+  and then refuses a swap the client still let through. So a second (`LAND_TIME`) after a swap is sent, one
+  that is not on and finds you in combat waits for the fight to end like any other, and what an automatic
+  swap goes back to is kept again.
 - Swap Weapons in Combat (`gearCombatWeapons`) makes the Gear Set Bar's buttons secure: a plain left-click
   runs `/equipslot [combat]<slot> <name>` for the set's main hand, off hand and ranged (`G.CombatMacro`),
   the slots the game's own `INVSLOTS_EQUIPABLE_IN_COMBAT` lets change in combat. Addon code cannot
@@ -125,7 +129,7 @@ NaowhForever_Combat/GearSets/
 ## Checking
 
 - `lua Tools/regression/test-gear-swaps.lua`: the automatic swaps, putting back what you wore, combat
-  and death, Click Again to Take Off and `/nfgear`.
+  and death, a swap the server refused, Click Again to Take Off and `/nfgear`.
 - `lua Tools/regression/test-trinket-queue.lua`: the Trinket Queue, the Trinket Ready Alert and picks
   made in combat.
 - `lua Tools/regression/test-robin-final.lua`: the trinket bar (secure buttons, the picker, combat

@@ -66,6 +66,7 @@
     <Script file="XP\XPTicker.lua"/>
     <Script file="XP\XPBarFX.lua"/>
     <Script file="XP\XPBar.lua"/>
+    <Script file="XP\RepBar.lua"/>
     <Script file="XP\GroupXP.lua"/>
     <Script file="XP\WatchList.lua"/>
     <Script file="Questing\PlayerHistory.lua"/>

@@ -34,7 +34,7 @@ function D.ReturnCursor(p)
     return not D.CursorHolds(p.itemID)
 end
 
-local function TryLoot(slot)
+local function TryLoot(slot, link, count)
     if not slot or not D.LootShown() then
         ns.Print(TEXT.ROOM)
         return
@@ -43,7 +43,7 @@ local function TryLoot(slot)
         ns.Print(TEXT.LOOT_COMBAT)
         return
     end
-    if not D.SlotOpen(slot) then
+    if not D.SlotOpen(slot, link, count) then
         ns.Print(TEXT.LOOT_AGAIN)
         return
     end
@@ -51,12 +51,11 @@ local function TryLoot(slot)
 end
 
 local function Finish(p)
-    local slot = p.lootSlot
     D.pending = nil
     D.armed = false
     ns.Print(TEXT.DESTROYED:format(p.link or p.name or p.itemID, Coins(p.value)))
     if D.Opened() then D.popup:Hide() end
-    TryLoot(slot)
+    TryLoot(p.lootSlot, p.lootLink, p.lootCount)
 end
 
 local function GiveUp()
@@ -101,15 +100,17 @@ function D.ArmedStill(pick, loot)
     if not (D.armed and type(pick) == "table") then return false end
     if pick.bag ~= D.armedBag or pick.slot ~= D.armedSlot or pick.itemID ~= D.armedID then return false end
     if pick.count ~= D.armedCount or pick.link ~= D.armedLink then return false end
-    local lootSlot, lootLink
-    if type(loot) == "table" then lootSlot, lootLink = loot.slot, loot.link end
-    return lootSlot == D.armedLootSlot and lootLink == D.armedLootLink
+    if loot and loot.locked then return false end
+    return (loot and loot.slot) == D.armedLootSlot
+        and (loot and loot.link) == D.armedLootLink
+        and (loot and loot.count) == D.armedLootCount
 end
 
 function D.Disarm()
     D.armed = false
     D.armedBag, D.armedSlot, D.armedID, D.armedCount, D.armedLink = nil, nil, nil, nil, nil
     D.armedLootSlot, D.armedLootLink, D.armedForced = nil, nil, nil
+    D.armedLootCount = nil
 end
 
 local function SameArmed(pick, loot, forced)
@@ -120,11 +121,7 @@ local function Arm(pick, loot, forced)
     D.armed = true
     D.armedBag, D.armedSlot, D.armedID = pick.bag, pick.slot, pick.itemID
     D.armedCount, D.armedLink = pick.count, pick.link
-    if type(loot) == "table" then
-        D.armedLootSlot, D.armedLootLink = loot.slot, loot.link
-    else
-        D.armedLootSlot, D.armedLootLink = nil, nil
-    end
+    D.armedLootSlot, D.armedLootLink, D.armedLootCount = loot and loot.slot, loot and loot.link, loot and loot.count
     D.armedForced = forced == true
     D.Paint()
 end
@@ -135,6 +132,10 @@ function D.OnDestroy()
     if D.pending or not D.On() then return end
     local pick, loot = D.picks[D.index], D.loots[D.lootIndex]
     if not pick then return end
+    if D.PlainFree() ~= 0 or (loot and not D.SlotOpen(loot.slot, loot.link, loot.count)) then
+        D.Disarm()
+        return D.Refresh()
+    end
     if not D.Matches(pick) then
         D.Disarm()
         ns.Print(TEXT.MOVED)
@@ -148,7 +149,7 @@ function D.OnDestroy()
     D.pending = {
         bag = pick.bag, slot = pick.slot, itemID = pick.itemID, link = pick.link, name = pick.name,
         count = pick.count, value = pick.value, owned = GetItemCount(pick.itemID) or 0,
-        lootSlot = loot and loot.slot,
+        lootSlot = loot and loot.slot, lootLink = loot and loot.link, lootCount = loot and loot.count,
     }
     D.Listen(true)
     if InCombatLockdown() then

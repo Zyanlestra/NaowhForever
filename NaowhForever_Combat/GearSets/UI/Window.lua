@@ -37,7 +37,7 @@ local LOOK_VALUE = { show = true, hide = false }
 local window, scroll, view, kinds
 
 local function LookChoice(name, part)
-    local show = G.Look(name, part)
+    local show = G.GetLook(name, part)
     if show == nil then return "leave" end
     return show and "show" or "hide"
 end

@@ -74,8 +74,10 @@ local HOVER_TEXTS = {
 local SLOT_TEXTS = {
     values = { none = "None", played = "Played Time", session = "Session Time",
         completed = "Completed Quests (%)", completedxp = "Completed Quests (XP)",
-        rested = "Rested Experience", leveling = "Time to Level", xphour = "XP per Hour", pace = "Leveling Pace" },
-    order = { "none", "played", "session", "completed", "completedxp", "rested", "pace", "leveling", "xphour" },
+        rested = "Rested Experience", leveling = "Time to Level", xphour = "XP per Hour", pace = "Leveling Pace",
+        pet = "Pet XP" },
+    order = { "none", "played", "session", "completed", "completedxp", "rested", "pace", "leveling", "xphour",
+        "pet" },
 }
 local TEXT = {
     PLAYED = ns.L("Played:|r "),
@@ -83,6 +85,7 @@ local TEXT = {
     SESSION = ns.L("Session:|r "),
     COMPLETED = ns.L("Completed Quests:|r "),
     RESTED = ns.L("Rested:|r "),
+    PET = ns.L("Pet:|r "),
     TO_LEVEL = ns.L("To Level:|r "),
     XP_HOUR = ns.L("XP/h:|r "),
     PACE = ns.L("%s to level at %s/h"),
@@ -115,6 +118,8 @@ local FILL_FROM = CreateColor(0x00 / 255, 0x4f / 255, 0x85 / 255, 1)
 local QUEST     = { r = 0xf2 / 255, g = 0xa9 / 255, b = 0x00 / 255 }
 local RESTED    = { r = 0x1e / 255, g = 0x40 / 255, b = 0xaf / 255 }
 local QUEST_HEX, RESTED_HEX = "|cfff2a900", "|cff6b8cff"
+local Pet = { LINE = 3, COLOR = { r = 0x5f / 255, g = 0xc2 / 255, b = 0x4a / 255 }, HEX = "|cff5fc24a",
+    SAMPLE_LEVEL = 21, SAMPLE_SHARE = 0.62 }
 local OPEN_ALPHA = 0.4
 local FX = ns.XPBarFX
 local FLAT = ns.Shared.Style.WHITE
@@ -126,7 +131,7 @@ local THIRDS = 3
 local PREVIEW_BAR_LEVEL, PREVIEW_ZONE_LEVEL = 2, 3
 
 local COLOR_KEYS = { "xpBarFillColor", "xpBarQuestColor", "xpBarOpenColor", "xpBarRestedColor", "xpBarBgColor",
-    "xpBarBorderColor" }
+    "xpBarBorderColor", "xpBarPetColor" }
 local questHex, restedHex = QUEST_HEX, RESTED_HEX
 
 local function FillGradient()
@@ -181,6 +186,10 @@ local function PaintBar(b)
         end
     end
     b.rested:SetTexture(tex)
+    local p = S.Get("xpBarPetColor") or Pet.COLOR
+    b.pet:SetTexture(tex)
+    b.pet:SetVertexColor(p.r, p.g, p.b, 1)
+    b.petBack:SetColorTexture(bg.r, bg.g, bg.b, 1)
     FX.Paint(b, q, r)
     b.bg:SetColorTexture(bg.r, bg.g, bg.b, S.Get("xpBarBgAlpha"))
     b.edge:SetColor(e.r, e.g, e.b, 1)
@@ -206,6 +215,7 @@ function ns.XPBarDefaultColor(key)
     if key == "xpBarOpenColor" then return OpenDefault() end
     if key == "xpBarRestedColor" then return RestedDefault() end
     if key == "xpBarBorderColor" then return BorderDefault() end
+    if key == "xpBarPetColor" then return Pet.COLOR end
     return T.bg
 end
 
@@ -266,6 +276,21 @@ local function AtMaxLevel()
     return UnitLevel("player") >= GetMaxLevelForPlayerExpansion() or IsXPUserDisabled()
 end
 
+function Pet.XP()
+    local _, hunterPet = HasPetUI()
+    if not hunterPet then return nil end
+    local level = UnitLevel("pet")
+    if level >= GetMaxLevelForPlayerExpansion() then return nil end
+    local xp, need = GetPetExperience()
+    if not need or need <= 0 then return nil end
+    return level, xp / need
+end
+
+function Pet.Hex()
+    local p = S.Get("xpBarPetColor")
+    return p and ns.Color(p) or Pet.HEX
+end
+
 local function Short(n)
     if n >= MILLION then return TEXT.MILLIONS:format(n / MILLION) end
     if n >= THOUSAND then return TEXT.THOUSANDS:format(n / THOUSAND) end
@@ -287,7 +312,7 @@ local function Duration(seconds)
     return TEXT.MINUTES:format(m)
 end
 
-local hideBlizzard = false
+local hideBlizzard = {}
 local hooked = {}
 
 local function BlizzardBars()
@@ -300,25 +325,29 @@ local function BlizzardBars()
     return list
 end
 
-local function ShowsXP(frame)
+local function Hides(frame)
     local enum = StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
-    return frame.shownBarIndex == nil or not enum or frame.shownBarIndex == enum.Experience
+    if frame.shownBarIndex == nil or not enum then return hideBlizzard.Experience == true end
+    for kind in pairs(hideBlizzard) do
+        if frame.shownBarIndex == enum[kind] then return true end
+    end
+    return false
 end
 
 local function Refresh(frame)
-    frame:SetAlpha(hideBlizzard and ShowsXP(frame) and 0 or 1)
+    frame:SetAlpha(Hides(frame) and 0 or 1)
 end
 
 local function OnBlizzardShow(self)
-    if hideBlizzard and ShowsXP(self) then Refresh(self) end
+    if Hides(self) then Refresh(self) end
 end
 
 local function OnBlizzardPending(self)
-    if hideBlizzard then Refresh(self) end
+    if next(hideBlizzard) then Refresh(self) end
 end
 
 local function OnBlizzardUpdate(self)
-    if hideBlizzard and self:GetAlpha() > 0 and ShowsXP(self) then self:SetAlpha(0) end
+    if next(hideBlizzard) and self:GetAlpha() > 0 and Hides(self) then self:SetAlpha(0) end
 end
 
 local function HookBlizzard(frame)
@@ -331,9 +360,10 @@ local function HookBlizzard(frame)
     frame:HookScript("OnUpdate", OnBlizzardUpdate)
 end
 
-local function SetBlizzardHidden(hide)
-    if hide == hideBlizzard then return end
-    hideBlizzard = hide
+function ns.HideBlizzardBar(kind, hide)
+    hide = hide or nil
+    if hide == hideBlizzard[kind] then return end
+    hideBlizzard[kind] = hide
     for _, frame in ipairs(BlizzardBars()) do
         HookBlizzard(frame)
         Refresh(frame)
@@ -408,6 +438,11 @@ local function SlotText(which, maxed, max)
             .. LABEL .. TEXT.THIS_LEVEL .. VALUE .. Duration(Played.Level()) .. "|r"
     elseif which == "session" then
         return LABEL .. TEXT.SESSION .. VALUE .. Duration(elapsed) .. "|r"
+    elseif which == "pet" then
+        local level, share = Pet.XP()
+        if not level then return "" end
+        return LABEL .. TEXT.PET .. VALUE .. TEXT.LVL .. level .. " " .. Pet.Hex()
+            .. TEXT.PERCENT:format(share * PERCENT) .. "|r"
     elseif maxed then
         return ""
     elseif which == "completed" then
@@ -587,6 +622,17 @@ function Look.New(b)
     b.open:SetDrawLayer("ARTWORK", -1)
     b.rested:SetDrawLayer("ARTWORK", 0)
     b.done:SetDrawLayer("ARTWORK", 1)
+    b.petBack = ns.Solid(b.track, "OVERLAY", T.bg, 1)
+    b.petBack:SetDrawLayer("OVERLAY", 1)
+    b.petBack:SetPoint("BOTTOMLEFT")
+    b.petBack:SetPoint("BOTTOMRIGHT")
+    b.petBack:SetHeight(Pet.LINE)
+    b.pet = ns.Solid(b.track, "OVERLAY", Pet.COLOR, 1)
+    b.pet:SetDrawLayer("OVERLAY", 2)
+    b.pet:SetPoint("BOTTOMLEFT")
+    b.pet:SetHeight(Pet.LINE)
+    b.petBack:Hide()
+    b.pet:Hide()
 
     b.edge = ns.Border(b, EDGE)
     b.edge._frame:SetFrameLevel(b:GetFrameLevel() + EDGE_RAISE)
@@ -661,6 +707,16 @@ function Look.Segments(b, total, pct, done, open, rested, max, maxed)
     FX.Segments(b, total, x, restedEnd, done > 0 and done >= max * (1 - pct / PERCENT), total / max)
 end
 
+function Look.Pet(b, total, share)
+    b.petBack:SetShown(share ~= nil)
+    if share and total * share >= HIDDEN_BELOW then
+        b.pet:SetWidth(total * share)
+        b.pet:Show()
+    else
+        b.pet:Hide()
+    end
+end
+
 function Look.Texts(b, level, xp, max, maxed, pct, rested)
     for i, spot in ipairs(INSIDE) do
         b.inside[i]:SetText(InsideText(S.Get(spot.key), level, xp, max, maxed, pct, rested))
@@ -678,6 +734,9 @@ function Look.Fit(b, total, h)
         FitSlots(b.slots, total, b.placeMid)
     end
 end
+
+Look.Paint = PaintBar
+ns.XPBarLook = Look
 
 local function ShowsText(which)
     for _, slot in ipairs(SLOTS) do
@@ -755,6 +814,12 @@ local function Update()
 
     local total = bar:GetWidth()
     Look.Segments(bar, total, pct, questDone, questOpen, rested, max, maxed)
+    if S.Get("xpBarPet") then
+        local _, share = Pet.XP()
+        Look.Pet(bar, total, share)
+    else
+        Look.Pet(bar, total, nil)
+    end
 
     for i, slot in ipairs(SLOTS) do
         bar.slots[i]:SetText(SlotText(S.Get(slot.key), maxed, max))
@@ -867,7 +932,7 @@ local function Apply()
         Played.Drop("xpBar")
         if clock then clock:Cancel(); clock = nil end
         if bar then bar:Hide() end
-        SetBlizzardHidden(false)
+        ns.HideBlizzardBar("Experience", false)
         sessionStart, sessionXP = nil, 0
         return
     end
@@ -889,10 +954,17 @@ local function Apply()
         events:UnregisterEvent("PLAYER_REGEN_DISABLED")
         events:UnregisterEvent("PLAYER_REGEN_ENABLED")
     end
+    if S.Get("xpBarPet") or ShowsText("pet") then
+        events:RegisterEvent("UNIT_PET_EXPERIENCE")
+        events:RegisterUnitEvent("UNIT_PET", "player")
+    else
+        events:UnregisterEvent("UNIT_PET_EXPERIENCE")
+        events:UnregisterEvent("UNIT_PET")
+    end
     if ShowsText("played") then Played.Want("xpBar") else Played.Drop("xpBar") end
     if not clock then clock = C_Timer.NewTicker(CLOCK_TICK, Update) end
 
-    SetBlizzardHidden(not S.Get("xpBarKeepBlizzard"))
+    ns.HideBlizzardBar("Experience", not S.Get("xpBarKeepBlizzard"))
     ScanQuests()
     bar.mover:SetShown(unlocked == true)
     Hover.Mouse()
@@ -943,6 +1015,9 @@ local function PreviewSlotText(which, rested)
             .. VALUE .. Duration(SAMPLE_THIS_LEVEL) .. "|r"
     elseif which == "session" then
         return LABEL .. TEXT.SESSION .. VALUE .. Duration(SAMPLE_SESSION) .. "|r"
+    elseif which == "pet" then
+        return LABEL .. TEXT.PET .. VALUE .. TEXT.LVL .. Pet.SAMPLE_LEVEL .. " " .. Pet.Hex()
+            .. TEXT.PERCENT:format(Pet.SAMPLE_SHARE * PERCENT) .. "|r"
     elseif which == "completed" then
         return LABEL .. TEXT.COMPLETED .. questHex .. TEXT.PERCENT:format(SAMPLE_DONE / SAMPLE_MAX * PERCENT) .. "|r"
     elseif which == "completedxp" then
@@ -960,7 +1035,7 @@ local function PreviewSlotText(which, rested)
     return ""
 end
 
-local SLOT_HINT = ns.L("|n|nOnly Played Time and Session Time show at max level.")
+local SLOT_HINT = ns.L("|n|nOnly Played Time, Session Time and Pet XP show at max level.")
 
 local function FillChoices(zone, desc)
     desc:CreateTitle(ns.L(zone._label))
@@ -1218,6 +1293,7 @@ local function PaintPreview(preview, state)
     local done = state == "ready" and SAMPLE_MAX - SAMPLE_XP or SAMPLE_DONE
     if state == "gain" then FX.Gain(b, SAMPLE_GAIN, 0) end
     Look.Segments(b, w, pct, done, SAMPLE_OPEN, rested, SAMPLE_MAX, false)
+    Look.Pet(b, w, S.Get("xpBarPet") and Pet.SAMPLE_SHARE or nil)
     if state == "levelup" then FX.LevelUp(b) end
     Look.Texts(b, SAMPLE_LEVEL, SAMPLE_XP, SAMPLE_MAX, false, pct, rested)
     Look.Fit(b, w, h)
@@ -1245,8 +1321,8 @@ local FONT_RANGE = { SLOT_FONT_MIN, 20, 1 }
 local BAR_TEXT_HELP = ns.L("A text on the bar: click it on the preview to change it. Each text shows in one "
     .. "place on the bar: picking one shown elsewhere moves it there.")
 local SLOT_TEXT_HELP = ns.L("A text around the bar: click it on the preview to change it. Each text shows in "
-    .. "one place around it: picking one shown elsewhere moves it there. Only Played Time and Session Time show at "
-    .. "max level.")
+    .. "one place around it: picking one shown elsewhere moves it there. Only Played Time, Session Time and Pet "
+    .. "XP show at max level.")
 
 local function SetColour(key, r, g, b)
     local d = ns.XPBarDefaultColor(key)
@@ -1299,6 +1375,8 @@ local ROWS = {
       help = "Hides the texts until you hover the bar: the ones around it, or those on it too." },
     { key = "xpBarIncomplete", label = "Incomplete Quests", toggle = true,
       help = "The XP of quests still in progress, as a faded segment after the completed ones." },
+    { key = "xpBarPet", label = "Hunter Pet XP", toggle = true,
+      help = "Your hunter pet's experience, as a thin line along the bottom of the bar." },
     { key = "xpBarResetOnReload", label = "Reset Session on Reload", toggle = true,
       help = "Starts the session time and XP/Hour again on a /reload. Off: a /reload carries on the "
           .. "session. A fresh login always starts a new one." },
@@ -1311,6 +1389,7 @@ local ROWS = {
     ColourRow("xpBarOpenColor", "Incomplete Quests Color",
         "The XP of quests still in progress. By default the completed quests color, faded."),
     ColourRow("xpBarRestedColor", "Rested Color", "Rested experience, and its text."),
+    ColourRow("xpBarPetColor", "Pet XP Color", "Your hunter pet's experience, and its text."),
     ColourRow("xpBarBgColor", "Background Color", "Behind the fill."),
     ColourRow("xpBarBorderColor", "Border Color", "The line round the bar."),
     Hidden(Group("Text")),

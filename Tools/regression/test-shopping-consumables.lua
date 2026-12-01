@@ -4,7 +4,8 @@
 -- not loaded wait, and a pick lands on the list as an other item. The picker itself is driven
 -- against stub frames: amounts of four digits, the box after Enter, one redraw per frame, a
 -- recount (not a re-pick) when the list changes, a re-pick on level up, the saved toggle, favourites
--- kept in the profile and shown first, and the search box.
+-- kept in the profile and shown first, and the search box. Every enchant is offered too, under the
+-- gear it goes on, and lands on the list as a craft whose materials are bought.
 -- The module's real data, rules, plan and picker files are loaded and run.
 local checks = 0
 local function check(label, value) assert(value, label); checks = checks + 1 end
@@ -99,6 +100,8 @@ local function NewEnv(withModules)
         end,
         Font = function(parent) return Widget(parent) end,
         Tooltip = Noop,
+        ProfWindowAPI = { Owned = function() return {} end, Reagents = function() return {} end,
+            IsVendorItem = function() return false end },
         Shared = { Items = {
             Name = function(id) return levels[id] and ("item" .. id) or ("item " .. id) end,
             QualityHex = function() return "|cffffffff" end,
@@ -131,6 +134,10 @@ local function NewEnv(withModules)
             GetItemIconByID = function() return 1 end,
             RequestLoadItemDataByID = Noop,
         },
+        C_Spell = {
+            GetSpellName = function(id) return "Enchant " .. id end,
+            GetSpellTexture = function(id) return id end,
+        },
         GameTooltip = Widget(),
         GameTooltip_Hide = Noop,
         NaowhForever = ns,
@@ -138,6 +145,8 @@ local function NewEnv(withModules)
     env._G = env
     Load({ "NaowhForever_Professions/Constants.lua", "NaowhForever_Professions/Text.lua",
         "NaowhForever_Professions/Data/CooldownRecipes.lua", "NaowhForever_Professions/Data/ConsumableItems.lua",
+        "NaowhForever_Professions/Data/RecipeData.lua", "NaowhForever_Professions/Data/RecipeReagents.lua",
+        "NaowhForever_Professions/Data/EnchantSlots.lua",
         "NaowhForever_Professions/ShoppingPlan.lua", "NaowhForever_Professions/Consumables.lua" },
         setmetatable(env, { __index = _G }))
     local P = ns.Professions
@@ -335,6 +344,34 @@ SL.Trim()
 check("a list emptied after buying is told", told > before)
 check("taking it off forgets what was bought for it", SL.Have()[13446] == nil)
 
+-- Enchants: every one with known materials, under the gear it goes on, highest skill first.
+local enchantSlot, enchantRow, enchantCount = {}, {}, 0
+local slotOrder = {}
+for i, group in ipairs(C.Enchants()) do
+    slotOrder[i] = group.key
+    for j, row in ipairs(group.rows) do
+        enchantSlot[row.spell], enchantRow[row.spell] = group.key, row
+        enchantCount = enchantCount + 1
+        if j > 1 then
+            check("highest skill first under " .. group.key, group.rows[j - 1].skill >= row.skill)
+        end
+    end
+end
+local missing = 0
+for spell in pairs(P.EnchantSlots) do
+    if not P.RecipeReagents[spell] then missing = missing + 1 end
+end
+check("every enchant with materials is offered", enchantCount == 179 and missing == 1)
+check("Minor Health goes on the wrist", enchantSlot[7418] == 9)
+check("Greater Stats goes on the chest", enchantSlot[20025] == 5)
+check("Crusader is for any weapon", enchantSlot[20034] == "weapon")
+check("Major Intellect is for two-handers", enchantSlot[20036] == "twohand")
+check("a shield enchant goes on the shield", enchantSlot[13378] == 14)
+check("the weapon groups come first", slotOrder[1] == "weapon" and slotOrder[2] == "twohand")
+check("an enchant's materials come from the data",
+    enchantRow[20025].need[14344] == 4 and enchantRow[20025].need[16204] == 15 and enchantRow[20025].need[16203] == 10)
+check("its skill comes from the trainer data", enchantRow[7418].skill == 20)
+
 -------------------------------------------------------------------------------
 --  The picker
 -------------------------------------------------------------------------------
@@ -468,6 +505,51 @@ check("search: a favourite that does not match hides with its heading", Shown(13
     and not ShownText("Favorites"))
 search.onSearch("item1344")
 check("search: a favourite that matches stays first", Rows()[1].id == 13446 and ShownText("Favorites") ~= nil)
+
+-- An enchant: shown under its slot, its skill noted; + puts one craft on the list, the box sets how
+-- many, - takes one off and the last one takes it off the list. Its materials are bought like any.
+local function EnchantRow(spell)
+    for _, f in ipairs(frames) do
+        if f.entry and f.entry.spell == spell and f.shown then return f end
+    end
+end
+search.onSearch("")
+check("enchants have a heading per slot", ShownText("Enchants: Wrist") ~= nil and ShownText("Enchants: Weapon") ~= nil)
+local greater = EnchantRow(20025)
+check("an enchant has a row with its skill", greater ~= nil and greater.note.text == "Skill 300")
+check("not on the list: 0 and no minus", greater.qty:GetText() == "0" and not greater.minus.enabled)
+greater.plus.click()
+local craft = UP.Shopping.List()[20025]
+check("plus: one craft on the list", craft and craft.count == 1 and craft.name == "Enchant 20025")
+check("plus: nothing else of the same number changes", UP.Shopping.Manual()[20025] == nil)
+local bought = {}
+for _, m in ipairs(UP.Shopping.Materials()) do bought[m.item] = m.qty end
+check("its materials are on the list to buy", bought[14344] == 4 and bought[16204] == 15 and bought[16203] == 10)
+RunTimers()
+check("the row counts the craft", greater.qty:GetText() == "1" and greater.minus.enabled)
+greater.qty:SetFocus()
+greater.qty:SetText("3")
+greater.qty.scripts.OnEnterPressed(greater.qty)
+check("typed 3: three crafts", UP.Shopping.List()[20025].count == 3 and greater.qty:GetText() == "3")
+greater.minus.click()
+check("minus: one fewer", UP.Shopping.List()[20025].count == 2)
+greater.qty:SetFocus()
+greater.qty:SetText("0")
+greater.qty.scripts.OnEnterPressed(greater.qty)
+check("typed 0: off the list", UP.Shopping.List()[20025] == nil and greater.qty:GetText() == "0")
+greater.plus.click()
+greater.minus.click()
+check("minus on the last craft takes it off", UP.Shopping.List()[20025] == nil)
+greater.star.scripts.OnClick(greater.star)
+check("starred enchant: kept apart from items of the same number", profile.shopFavorites["enchant:20025"] == true
+    and profile.shopFavorites[20025] == nil)
+check("starred enchant: shown once", EnchantRow(20025) ~= nil)
+EnchantRow(20025).star.scripts.OnClick(EnchantRow(20025).star)
+check("unstarred enchant: gone from the profile", profile.shopFavorites["enchant:20025"] == nil)
+search.onSearch("enchant 7418")
+check("search finds an enchant by name", EnchantRow(7418) ~= nil and EnchantRow(20025) == nil)
+search.onSearch("")
+RunTimers()
 
 -- Closed: nothing listens and a list change queues nothing.
 UP.Shopping.ToggleConsumables(owner)

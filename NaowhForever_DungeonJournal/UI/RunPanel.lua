@@ -34,8 +34,7 @@ local ROW_H, FACE, FACE_GAP, TICK = 38, 30, 8, 12
 local TICK_OUT = 3
 local DIM = 0.45
 local PILL_GAP = 4
-local STRIP_H, STRIP_FACE, STRIP_GAP = 24, 20, 8
-local STRIP_FACES_GAP = 3
+local STRIP_COLS, STRIP_FACE, STRIP_GAP = 5, 40, 6
 local SPLIT_H, SPLIT_NAME_W, SPLIT_DELTA_W, LANE_H = 17, 104, 44, 7
 local BEST_MARK_W, BEST_MARK_OUT = 1, 2
 local LOOT_H, LOOT_ICON = 22, 18
@@ -47,7 +46,6 @@ local BIS_PICK = 1
 local RATE_AFTER = 120
 local REDRAW_DELAY = 0.2
 local THOUSAND = 1000
-local REALM = "%-.*"
 
 local TEXT_TITLE_TIP = ns.L("Run Panel")
 local TEXT_TITLE_HINT = ns.L("Click to open the Journal's runs.")
@@ -59,6 +57,7 @@ local TEXT_LOCKOUTS = ns.L("%d of %d instances this hour")
 local TEXT_NEXT_FREE = ns.L("next in %dm")
 local TEXT_TIME = ns.L("TIME")
 local TEXT_GOLD = ns.L("GOLD")
+local TEXT_LOOT = ns.L("LOOT VALUE")
 local TEXT_XP = ns.L("XP")
 local TEXT_DEATHS = ns.L("DEATHS")
 local TEXT_VS_BEST = ns.L("%s vs best")
@@ -82,7 +81,6 @@ local TEXT_OUTSIDE = ns.L("outside %s")
 local TEXT_OPEN = ns.L("Open in Journal")
 local TEXT_HIDE = ns.L("Hide")
 local TEXT_NEED_WON = ns.L("Need won")
-local TEXT_NEED_LOST = ns.L("Need lost to %s")
 local TEXT_AND = ns.L("%s, %s")
 local TEXT_CLICK_BOSS = ns.L("Click to open it in the Journal.")
 local TEXT_NOTHING = ns.L("Nothing left on your lists.")
@@ -227,19 +225,12 @@ local function GotFrom(run, boss)
     end
 end
 
-local function Me()
-    local name = UnitName("player")
-    return name and not issecretvalue(name) and (name:gsub(REALM, ""))
-end
-
 local function RollNote(item)
-    local me = Me()
     Team.ReadRolls(item.rolls, rolls)
     for i = 1, #rolls do
         local roll = rolls[i]
         if roll.winner then
-            if roll.name == me then return roll.state <= Enum.EncounterLootDropRollState.NeedOffSpec and TEXT_NEED_WON or nil end
-            return TEXT_NEED_LOST:format(roll.name)
+            return roll.state <= Enum.EncounterLootDropRollState.NeedOffSpec and TEXT_NEED_WON or nil
         end
     end
 end
@@ -511,8 +502,7 @@ local function Footer(run, y)
     return y + SUB_SIZE + LINE_GAP
 end
 
-local function LiveStats(run)
-    local elapsed = Runs.Elapsed(run)
+local function TimeCell(run, elapsed)
     local last, at = LastKill(run)
     local best = last and Runs.BestSplit(run.dungeon, last, run)
     if best then
@@ -521,26 +511,25 @@ local function LiveStats(run)
         local bestTime = Runs.BestTime(run.dungeon, nil, run)
         SetCell(1, TEXT_TIME, VP.FightLength(elapsed), bestTime and TEXT_BEST:format(VP.FightLength(bestTime)) or nil)
     end
+end
+
+local function LiveStats(run)
+    local elapsed = Runs.Elapsed(run)
+    TimeCell(run, elapsed)
     SetCell(2, TEXT_GOLD, Money(run.copper), Rate(run.copper, elapsed))
     SetCell(3, TEXT_XP, BreakUpLargeNumbers(run.xp), Rate(run.xp, elapsed, true))
 end
 
-local function CompactTime(run)
-    local last, at = LastKill(run)
-    local best = last and Runs.BestSplit(run.dungeon, last, run)
-    panel.stripTime:SetText(VP.FightLength(Runs.Elapsed(run)))
-    panel.stripDelta:SetText(best and Delta(at - best) or "")
-    if best then Paint(panel.stripDelta, DeltaColor(at - best)) end
+local function CompactStats(run)
+    local elapsed = Runs.Elapsed(run)
+    local worth = run.copper + (run.worth or 0)
+    TimeCell(run, elapsed)
+    SetCell(2, TEXT_LOOT, Money(worth), Rate(worth, elapsed))
 end
 
 local function Tick()
     if not (panel and panel:IsShown() and shown) or shown.done then return end
-    if mode == "compact" then
-        local before = panel.stripTime:GetText()
-        CompactTime(shown)
-        if #(before or "") ~= #panel.stripTime:GetText() then Draw(shown) end
-        return
-    end
+    if mode == "compact" then return CompactStats(shown) end
     LiveStats(shown)
 end
 
@@ -598,21 +587,12 @@ local function Face(i)
     return face
 end
 
-local function PlaceStrip(fs, x, gap)
-    fs:ClearAllPoints()
-    fs:SetPoint("LEFT", body, "TOPLEFT", x, -STRIP_H / 2)
-    fs:Show()
-    return x + math.ceil(fs:GetStringWidth()) + gap
-end
-
 local function DrawCompact(run)
     local next = NextBoss(run)
-    CompactTime(run)
-    local x = PlaceStrip(panel.stripTime, 0, STRIP_GAP)
-    local delta = panel.stripDelta:GetText()
-    if delta and delta ~= "" then x = PlaceStrip(panel.stripDelta, x, STRIP_GAP) end
-    panel.stripGold:SetText(Money(run.copper))
-    x = PlaceStrip(panel.stripGold, x, STRIP_GAP)
+    local step = STRIP_FACE + STRIP_GAP
+    panel:SetTrackerWidth(STRIP_COLS * step - STRIP_GAP + St.PANEL_PAD * 2)
+    local y = PlaceCells(0, 2) + BLOCK_GAP
+    CompactStats(run)
     for i, boss in ipairs(bosses) do
         local face = Face(i)
         local killed = Runs.Split(run, boss) ~= nil
@@ -624,16 +604,10 @@ local function DrawCompact(run)
         local ring = boss == next and T.accent or not killed and (MissingBis(boss) or QuestFor(boss)) and St.BIS_RGB or T.grey
         SetRing(face.ring, ring)
         face:ClearAllPoints()
-        face:SetPoint("LEFT", body, "TOPLEFT", x, -STRIP_H / 2)
+        face:SetPoint("TOPLEFT", (i - 1) % STRIP_COLS * step, -(y + math.floor((i - 1) / STRIP_COLS) * step))
         face:Show()
-        x = x + STRIP_FACE + STRIP_FACES_GAP
     end
-    x = x + STRIP_GAP - STRIP_FACES_GAP
-    local total = Runs.TrashTotal(run.dungeon)
-    panel.stripTrash:SetText(total and TEXT_OF:format(run.trash, total) or tostring(run.trash))
-    x = PlaceStrip(panel.stripTrash, x, 0)
-    panel:SetTrackerWidth(math.max(x, 1) + St.PANEL_PAD * 2)
-    return STRIP_H
+    return y + math.ceil(#bosses / STRIP_COLS) * step - STRIP_GAP
 end
 
 local function Split(i)
@@ -831,10 +805,6 @@ local function Regions()
     panel.trashCount = Keep(Text(SUB_SIZE, T.fg, "RIGHT"))
     panel.trashBar = Keep(Parts.ProgressLine(body, BAR_H))
     panel.foot = Keep(Text(SUB_SIZE, T.muted))
-    panel.stripTime = Keep(Text(VALUE_SIZE))
-    panel.stripDelta = Keep(Text(SUB_SIZE))
-    panel.stripGold = Keep(Text(SUB_SIZE + 1))
-    panel.stripTrash = Keep(Text(SUB_SIZE, T.muted))
     panel.big = Keep(Text(BIG_SIZE, T.fg, "CENTER"))
     panel.best = Keep(Parts.Pill(body, PILL_SIZE, St.HAVE_RGB))
     panel.splitsHead = Keep(Text(LABEL_SIZE, T.muted))

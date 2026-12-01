@@ -6,6 +6,7 @@
     <Binding name="CLICK NaowhForeverTrinket1:LeftButton" category="BINDING_HEADER_NAOWHFOREVER"/>
     <Binding name="CLICK NaowhForeverTrinket2:LeftButton" category="BINDING_HEADER_NAOWHFOREVER"/>
     <Binding name="CLICK NaowhForeverDisenchantAll:LeftButton" category="BINDING_HEADER_NAOWHFOREVER"/>
+    <Binding name="CLICK NaowhForeverCreate:LeftButton" category="BINDING_HEADER_NAOWHFOREVER"/>
     <Binding name="CLICK NaowhForeverFish:LeftButton" category="BINDING_HEADER_NAOWHFOREVER"/>
     <Binding name="NAOWHFOREVER_FISHING_GEAR" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_FishingGearOff()</Binding>
     <Binding name="NAOWHFOREVER_BAGSPACE_PICKUP" category="BINDING_HEADER_NAOWHFOREVER">NaowhForever_BagSpacePickUp()</Binding>

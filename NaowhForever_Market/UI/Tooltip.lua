@@ -1,4 +1,4 @@
--- Tooltip.lua: The Market's lines on item tooltips: what your stack fetches, how its price moved, what disenchanting it gives and the best way to sell it.
+-- Tooltip.lua: The Market's lines on item tooltips: what your stack fetches, how its price moved, what disenchanting it gives, the best way to sell it and what crafting it costs.
 local ns = _G.NaowhForever
 
 local T = ns.THEME
@@ -40,6 +40,7 @@ local TEXT_WHO = "%s, %s"
 local TEXT_MATS = ns.L("Materials %s")
 local TEXT_PROFIT = ns.L("profit %s")
 local TEXT_LOSS = ns.L("loss %s")
+local TEXT_UNPRICED = ns.L("Materials not all scanned")
 local TEXT_INTO = ns.L("Crafts into")
 local TEXT_OVER = ns.L("+%s a craft over selling it")
 local TEXT_VIA = "%s (%s)"
@@ -136,18 +137,45 @@ local function Via(text, row)
     return TEXT_VIA:format(text, outlet)
 end
 
+local function ProfitLine(row)
+    local up = row.profit >= 0
+    Add(TEXT_MATS:format(Coins(row.cost)),
+        Via((up and TEXT_PROFIT or TEXT_LOSS):format(Coins(math.abs(row.profit))), row),
+        up and St.HAVE_RGB or St.RED_RGB)
+end
+
+local function QuoteLines(quote)
+    if quote.profit then return ProfitLine(quote) end
+    if quote.cost then return Add(TEXT_MATS:format(Coins(quote.cost)), "") end
+    Add(TEXT_UNPRICED, "")
+end
+
+local function CostLines(itemID, known)
+    if not S.Get("tooltipCrafts") then return end
+    local Crafts = Market.Crafts
+    local quote = Crafts.Teaches(itemID)
+    if quote then
+        if quote.sale then
+            local name = C_Item.GetItemNameByID(quote.output) or ""
+            Add(quote.made > 1 and TEXT_COUNT:format(name, quote.made) or name, Via(Coins(quote.sale), quote))
+        end
+        return QuoteLines(quote)
+    end
+    if known then return end
+    quote = Crafts.Cost(itemID)
+    if not quote then return end
+    Add(TEXT_MADE_BY, quote.skill and C_Spell.GetSpellName(quote.skill) or "")
+    QuoteLines(quote)
+end
+
 local function CraftLines(itemID)
     local Crafts = Market.Crafts
     local made = Crafts.Made(itemID)
     if made then
         Add(TEXT_MADE_BY, Who(made))
-        if made.profit then
-            local up = made.profit >= 0
-            Add(TEXT_MATS:format(Coins(made.cost)),
-                Via((up and TEXT_PROFIT or TEXT_LOSS):format(Coins(math.abs(made.profit))), made),
-                up and St.HAVE_RGB or St.RED_RGB)
-        end
+        if made.profit then ProfitLine(made) end
     end
+    CostLines(itemID, made ~= nil)
     local into = Crafts.Into(itemID)
     if into and into ~= made then
         Add(TEXT_INTO, Via(C_Item.GetItemNameByID(into.output) or "", into))
@@ -174,6 +202,7 @@ local function CompactLines(itemID, each, vendor, disenchant, stack)
     AverageLine(itemID)
     if vendor and vendor > 0 then Add(Counted(TEXT_VENDOR, stack, how), Price(vendor, stack, how)) end
     if disenchant then Add(TEXT_DISENCHANT, TEXT_ABOUT:format(Coins(disenchant))) end
+    CostLines(itemID, false)
 end
 
 local function DetailedLines(itemID, each, disenchant, stack)

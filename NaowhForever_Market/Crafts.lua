@@ -1,4 +1,4 @@
--- Crafts.lua: what your characters' known recipes make, priced from your last scan at their best outlet, and how many your bags can make (Market.Crafts).
+-- Crafts.lua: what your characters' known recipes make, priced from your last scan at their best outlet, how many your bags can make, and the same price for any recipe in the game (Market.Crafts).
 local ns = _G.NaowhForever
 
 local GetItemCount = C_Item.GetItemCount
@@ -12,6 +12,8 @@ local SELL, DISENCHANT, VENDOR = "sell", "disenchant", "vendor"
 local TEXT_RECIPE = ns.L("Recipe %d")
 
 local rows, spare, byOutput, byPart = {}, {}, {}, {}
+local byPattern, byCraft
+local quote = {}
 local stale = true
 local prices
 
@@ -176,6 +178,62 @@ function Crafts.Total()
         end
     end
     return total, n
+end
+
+local function Index(recipes, mats)
+    byPattern, byCraft = {}, {}
+    for prof, data in pairs(recipes) do
+        for _, r in ipairs(data.recipes) do
+            local need = mats[r.spell]
+            if need then
+                local e = { spell = r.spell, prof = prof, skill = data.skillSpell, output = r.item, made = need.made or 1,
+                    need = need }
+                if r.recipe then byPattern[r.recipe] = e end
+                if r.item and not byCraft[r.item] then byCraft[r.item] = e end
+            end
+        end
+    end
+end
+
+local function Quote(e)
+    local shop = Shop()
+    if not (e and shop) then return end
+    local cost, need = 0, e.need
+    for i = 1, #need, 2 do
+        local buy = shop.BuyPrice(need[i])
+        if not buy then
+            cost = nil
+            break
+        end
+        cost = cost + buy * need[i + 1]
+    end
+    local outlet, each
+    if e.output then
+        outlet, each = Crafts.Outlet(Net(e.output), Disenchant(e.output), select(VENDOR_PRICE, GetItemInfo(e.output)))
+    end
+    if not (cost or outlet) then return end
+    quote.recipe, quote.prof, quote.skill, quote.output, quote.made = e.spell, e.prof, e.skill, e.output, e.made
+    quote.cost = cost
+    quote.outlet, quote.sale = outlet, outlet and each * e.made
+    quote.profit = cost and quote.sale and quote.sale - cost
+    return quote
+end
+
+local function Indexed()
+    local recipes = ns.RecipeData
+    local P = ns.Professions
+    if not (recipes and P and P.RecipeReagents) then return false end
+    if stale then Crafts.Read() end
+    if not byPattern then Index(recipes, P.RecipeReagents) end
+    return true
+end
+
+function Crafts.Teaches(itemID)
+    if Indexed() then return Quote(byPattern[itemID]) end
+end
+
+function Crafts.Cost(itemID)
+    if Indexed() then return Quote(byCraft[itemID]) end
 end
 
 function Crafts.Fresh()

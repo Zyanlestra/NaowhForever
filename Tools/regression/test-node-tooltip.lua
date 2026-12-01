@@ -2,7 +2,7 @@
 -- Hovering a herb or vein on the minimap adds the skill it needs to the game's tooltip: red below it, then
 -- in its skill-up colour, a gear bonus counting. The tooltip's text is a secret value, so the node is found
 -- by where the cursor is: the herb and vein spawn under it in Glimmer's spot list, as Glimmer's minimap
--- pins place them, only the kinds being tracked. Ores sharing a spawn get no line. It never
+-- pins place them, only the kinds being tracked. Ores that share spawns with other ores get no line. It never
 -- drives the minimap's soft cursor, as Forever stopped answering a probe away from the real cursor. Without
 -- Quality of Life it adds nothing. Switched off it adds nothing and listens to nothing, and on a client
 -- whose node names are not English it stays off. The data table matches Glimmer's herbs and veins, name
@@ -66,13 +66,15 @@ local glimmer = {
         [1733] = { "ore", 75, "Silver Vein" },
         [1734] = { "ore", 155, "Gold Vein" },
         [1735] = { "ore", 125, "Iron Deposit" },
+        [2653] = { "ore", 75, "Lesser Bloodstone Deposit" },
         [2843] = { "chest", 0, "Battered Chest" },
     },
     Spots = { Load = function() return true end },
 }
 local spots = {
     [1] = {
-        1732, 520, 500,
+        2653, 520, 500,
+        1732, 440, 440,
         1731, 500, 470,
         1733, 460, 500, 1734, 460, 500,
         1735, 460, 500,
@@ -174,23 +176,24 @@ local function Is(line, c) return line ~= nil and line.r == c.r and line.g == c.
 ns.Glimmer, ns.GlimmerSpots = glimmer, spots
 
 local added = Hover(20, 0)
-check("hovering Tin Vein says the Mining it needs", added[1] and added[1].text == "Requires Mining 65")
+check("hovering Lesser Bloodstone Deposit says the Mining it needs", added[1] and added[1].text == "Requires Mining 75")
 check("in red, as Mining 50 is too low", Is(added[1], RED))
 check("and the tooltip is redrawn to fit it", tooltip.shown == 1)
-check("a few pixels off still finds it", (Hover(24, 3)[1] or {}).text == "Requires Mining 65")
+check("a few pixels off still finds it", (Hover(24, 3)[1] or {}).text == "Requires Mining 75")
 
 added = Hover(0, 30)
 check("north on the minimap is north on the map: Copper Vein", added[1] and added[1].text == "Requires Mining 1")
 check("Copper Vein (1) at Mining 50 is yellow", Is(added[1], YELLOW))
 
-profession.oreBonus = 20
+profession.oreBonus = 30
 events.OnEvent(events, "SKILL_LINES_CHANGED")
-check("a Mining bonus counts: Tin Vein (65) is orange at 50 plus 20", Is(Hover(20, 0)[1], ORANGE))
+check("a Mining bonus counts: Lesser Bloodstone Deposit (75) is orange at 50 plus 30", Is(Hover(20, 0)[1], ORANGE))
 profession.oreBonus = 0
 events.OnEvent(events, "SKILL_LINES_CHANGED")
 
 added = Hover(-40, 0)
 check("ores sharing a spawn add no line, as the hidden title alone says which is up", #added == 0)
+check("nor does an ore that shares spawns elsewhere, though its spot here is its own", #Hover(-60, 60) == 0)
 
 added = Hover(0, -40)
 check("Peacebloom says the Herbalism it needs", #added == 1 and added[1].text == "Requires Herbalism 1")
@@ -205,12 +208,12 @@ check("an empty spot of the minimap adds nothing", #Hover(-10, 60) == 0 and tool
 
 world.rotate, world.facing = true, math.pi / 2
 added = Hover(0, -20)
-check("a rotating minimap turns with the player: Tin Vein, facing west, is below", #added == 1
-    and added[1].text == "Requires Mining 65")
+check("a rotating minimap turns with the player: the deposit, facing west, is below", #added == 1
+    and added[1].text == "Requires Mining 75")
 world.rotate, world.facing = false, 0
 
 world.radius = 50
-check("zoomed in, Tin Vein is twice as far from the centre", (Hover(40, 0)[1] or {}).text == "Requires Mining 65")
+check("zoomed in, the deposit is twice as far from the centre", (Hover(40, 0)[1] or {}).text == "Requires Mining 75")
 world.radius = 100
 
 world.cont = 1
@@ -273,6 +276,13 @@ for kind, need, name in glimmerNodes:gmatch('{ "(%a+)", (%d+), "([^"]+)" }') do
     end
 end
 check("Glimmer's herbs and veins were read", listed > 50)
+local shared = 0
+for name in Read("NaowhForever_Professions/UI/NodeTooltip.lua"):gmatch('%["([^"]+)"%] = true') do
+    shared = shared + 1
+    local pattern = '{ "ore", %d+, "' .. name:gsub("%p", "%%%0") .. '" }'
+    check(name .. " in SHARED is an ore in Glimmer", glimmerNodes:find(pattern) ~= nil)
+end
+check("the shared ores were read", shared > 10)
 check("Glimmer's spots are scaled as the tooltip reads them",
     Read("NaowhForever_QoL/Glimmer/Constants.lua"):find("SPOT_SCALE = 1000,", 1, true) ~= nil)
 

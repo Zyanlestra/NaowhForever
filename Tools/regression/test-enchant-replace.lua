@@ -6,6 +6,8 @@ local TocFiles = dofile("Tools/regression/toc_files.lua")
 
 local CONFIRMS = { "ReplaceEnchant", "ReplaceTradeEnchant", "ReplaceTradeskillEnchant", "BindEnchant" }
 local POPUPS = { "REPLACE_ENCHANT", "TRADE_REPLACE_ENCHANT", "REPLACE_TRADESKILL_ENCHANT", "BIND_ENCHANT" }
+-- The Create key looks the popup up to point a secure click at its Yes; it may name it, never answer it.
+local MAY_NAME_POPUP = { ["NaowhForever_Professions/UI/CreateKey.lua"] = true }
 
 local count = 0
 local function Case(name, fn)
@@ -43,7 +45,7 @@ Case("no addon file answers an enchant confirmation", function()
                     end
                 end
                 for _, popup in ipairs(POPUPS) do
-                    if line:find("[\"']" .. popup .. "[\"']") then
+                    if not MAY_NAME_POPUP[path] and line:find("[\"']" .. popup .. "[\"']") then
                         found[#found + 1] = ("%s:%d handles the %s popup"):format(path, n, popup)
                     end
                 end

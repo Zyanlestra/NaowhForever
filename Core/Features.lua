@@ -79,6 +79,7 @@ ns.FEATURES = {
         groupInspect = false,
         groupInspectShare = true,
         xpBar = true,
+        repBar = false,
         autoRepair = true,
         sellJunk = true,
         restock = true,

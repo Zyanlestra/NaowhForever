@@ -1,4 +1,4 @@
--- Runs.lua: this character's dungeon runs: time, splits, gold, XP, trash, deaths, loot and Need rolls, and the bests they set (J.Runs).
+-- Runs.lua: this character's dungeon runs: time, splits, gold, loot value, XP, trash, deaths, loot and Need rolls, and the bests they set (J.Runs).
 local ns = _G.NaowhForever
 
 local J = ns.Journal
@@ -6,6 +6,7 @@ local S = J.Settings
 local Kills = J.Kills
 local Looted = J.Looted
 local Team = J.Team
+local Items = ns.Shared.Items
 
 local KEEP = 50
 local HOUR = 3600
@@ -15,7 +16,9 @@ local TRASH_KEY = "journalTrash"
 local ROLL_KEY = "%d:%d"
 local MAGIC = "([%(%)%.%%%+%-%*%?%[%]%^%$])"
 local NUMBER = "%%%%d"
-local EVENTS = { "CHAT_MSG_MONEY", "PLAYER_XP_UPDATE", "PLAYER_DEAD", "PARTY_KILL", "PLAYER_TARGET_CHANGED",
+local SELL_PRICE = 11
+local STACK = "|h|rx(%d+)"
+local EVENTS = { "CHAT_MSG_MONEY", "CHAT_MSG_LOOT", "PLAYER_XP_UPDATE", "PLAYER_DEAD", "PARTY_KILL", "PLAYER_TARGET_CHANGED",
     "NAME_PLATE_UNIT_ADDED" }
 
 local frame
@@ -84,7 +87,7 @@ local function TrashTotals()
 end
 
 local function Empty(run)
-    return next(run.kills) == nil and run.trash == 0 and run.copper == 0 and #run.loot == 0
+    return next(run.kills) == nil and run.trash == 0 and run.copper == 0 and #run.loot == 0 and (run.worth or 0) == 0
 end
 
 local function Close(run)
@@ -103,7 +106,7 @@ local function Begin(dungeon, start, partial)
     if open and not open.ended then Close(open) end
     if #mine >= KEEP then table.remove(mine, 1) end
     open = { dungeon = dungeon.key, start = start, last = start, entered = start, partial = partial or nil, kills = {},
-        copper = 0, xp = 0, deaths = 0, trash = 0, out = 0, needWon = 0, needLost = 0, rolled = {}, loot = {} }
+        copper = 0, worth = 0, xp = 0, deaths = 0, trash = 0, out = 0, needWon = 0, needLost = 0, rolled = {}, loot = {} }
     mine[#mine + 1] = open
     wipe(seen)
     BaseXP()
@@ -161,6 +164,20 @@ local function OnLoot(item)
     Changed("stats")
 end
 
+local function AddWorth(text)
+    local link, id = Items.YourLoot(text)
+    if not id then return end
+    local run, count = open, tonumber(text:match(STACK)) or 1
+    Item:CreateFromItemLink(link):ContinueOnItemLoad(function()
+        local vendor = select(SELL_PRICE, C_Item.GetItemInfo(link)) or 0
+        local auction = ns.AuctionPrice and ns.AuctionPrice(id, link) or 0
+        local each = math.max(vendor, auction)
+        if each == 0 then return end
+        run.worth = (run.worth or 0) + each * count
+        Changed("stats")
+    end)
+end
+
 local function OnRoll(encounterID, lootListKey)
     if issecretvalue(encounterID) or issecretvalue(lootListKey) then return end
     local drop = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListKey)
@@ -210,6 +227,8 @@ local function OnEvent(_, event, arg1, arg2)
             open.copper = open.copper + copper
             Changed("stats")
         end
+    elseif event == "CHAT_MSG_LOOT" then
+        AddWorth(arg1)
     elseif event == "PLAYER_XP_UPDATE" then
         AddXP()
     elseif event == "PLAYER_DEAD" then

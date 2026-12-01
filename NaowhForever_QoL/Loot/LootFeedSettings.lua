@@ -449,7 +449,8 @@ end
 local function LootFeedSummary(store)
     local style = store.Get("lootFeedStyle")
     style = style == "none" and TEXT_NO_BACKGROUND or style == "light" and TEXT_LIGHT or TEXT_DARK
-    return TEXT_SUMMARY:format(store.Get("lootFeedCount"), style, store.Get("lootFeedGPH") and TEXT_GPH or "")
+    return TEXT_SUMMARY:format(store.Get("lootFeedCount"), style,
+        (store.Get("lootFeedGPH") or store.Get("lootFeedGPHBox")) and TEXT_GPH or "")
 end
 
 ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
@@ -486,6 +487,8 @@ ns.Shared.Settings.Page("QoL/Loot & Items", S):Card({
         { key = "lootFeedGPH", label = "Gold per Hour", toggle = true,
           help = "A running gold per hour beside the newest line, counting money and item value "
               .. "since your first loot this session." },
+        { key = "lootFeedGPHBox", label = "Gold per Hour Box", toggle = true,
+          help = "Keeps gold per hour on screen in its own line; Ctrl+Right-click it to start again." },
         { label = "Reset Gold per Hour", button = ResetGPH, buttonText = "Reset", always = true,
           help = "Starts the gold per hour count again from your next loot." },
         Group("Loot Window"),
